@@ -536,6 +536,27 @@ svg{display:block;flex:none}
 .pl-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:var(--r-md);padding:12px 14px;font:inherit}.pl-opt small{display:block;color:var(--muted)}.pl-opt.on{border-color:var(--gold);color:var(--gold)}
 .pl-pick{display:flex;align-items:center;gap:12px}.pl-pick .track-art{width:40px;height:40px}.pl-pick>span{flex:1;min-width:0}.pl-pick strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-pick small{color:var(--muted)}.pl-pick .outline-btn{height:36px}.pl-pick .outline-btn.on{border-color:var(--gold);color:var(--gold)}
 .np-addpl{width:100%;margin:14px 0 0}
+
+/* search on phones + song filter */
+.search-toggle,.search-close{display:none}
+.songfind{position:relative;max-width:520px;margin:0 0 18px}
+.songfind input{width:100%;height:44px;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:0 18px 0 46px;outline:none;font-size:15px}
+.songfind input:focus{border-color:var(--gold);background:var(--surface2)}
+.songfind .search-icon{top:12px}
+@media(max-width:700px){
+ .search-toggle{display:inline-flex;margin-left:auto}
+ .topbar.s-open .search{display:flex;align-items:center;position:absolute;left:0;right:0;top:0;height:100%;max-width:none;padding:0 14px;gap:10px;background:var(--bg);z-index:5}
+ .topbar.s-open .search .search-icon{left:30px;top:50%;transform:translateY(-50%)}
+ .topbar.s-open .search input{flex:1}
+ .topbar.s-open .search-close{display:inline-flex}
+}
+
+/* footer always sits at the bottom of the screen, even on short pages */
+.layout{min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px)}
+.main{display:flex;flex-direction:column;min-height:calc(100vh - 68px);min-height:calc(100dvh - 68px)}
+.main>.page.active{flex:0 0 auto;margin-bottom:24px}
+.main>.footer{margin-top:auto!important;flex:none}
+body.has-player .layout .main{padding-bottom:78px!important}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0c0f14">
@@ -806,7 +827,8 @@ body.wv-open .modal-backdrop{z-index:1600}
 <header class="topbar">
   <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="brand" href="#" onclick="showPage('home')"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg></span><span class="wm"><i>Shalom</i><b>Stream</b></span></a>
-  <div class="search"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="searchInput" placeholder="Search songs, artists, churches, sermons..." /></div>
+  <div class="search"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="searchInput" placeholder="Search songs, artists, churches, sermons..." /><button type="button" class="icon-btn search-close" id="searchClose" aria-label="Close search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button type="button" class="icon-btn search-toggle" id="searchToggle" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
   <div class="top-actions">
     <button class="gold-btn" id="authBtn" onclick="authClick()">Sign in</button>
     <button class="prof-btn" id="acctBtn" onclick="acctClick()" aria-label="My account" title="My account"><span id="acctAv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><i class="prof-dot" id="acctDot" hidden></i></button>
@@ -876,6 +898,7 @@ body.wv-open .modal-backdrop{z-index:1600}
 
 <section class="page" id="page-music"><div class="section" style="padding-top:35px">
   <div class="section-head"><div><h2>Christian Music</h2><p>Worship, praise, gospel, hymns and choir music</p></div></div>
+  <div class="songfind"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="songFind" type="search" placeholder="Search songs or artists" aria-label="Search songs" autocomplete="off"></div>
   <div class="cards" id="musicCards"></div>
 </div></section>
 
@@ -1288,12 +1311,73 @@ function churchMore(id,btn){
  openMiniMenu('ch'+String(id),btn,`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(id)}')">View profile</button><button type="button" role="menuitem" onclick="closeSongMore();shareCreatorById('${e(id)}')">Share church link</button>`);
 }
 function shareCreatorById(id){const a=artists.find(x=>String(x.id)===String(id)),n=a?a.name:'Creator';shareLink(profileLink(id),n+' on ShalomStream',n+' · Creator on Shalom Stream')}
+/* ============ DOWNLOAD AUDIO (signed-in accounts only) ============ */
+const DL_ICON='<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>';
+let dlBusy=false;
+function dlName(x,url){
+ let ext='mp3';try{const m=new URL(url,location.href).pathname.match(/\.([a-z0-9]{2,5})$/i);if(m)ext=m[1].toLowerCase()}catch(_){}
+ const base=[x.title,x.artist||x.speaker].filter(Boolean).join(' - ')||'ShalomStream audio';
+ return base.replace(/[\\\/:*?"<>|]+/g,'').trim().slice(0,100)+'.'+ext;
+}
+/* Shalom Stream cover picture (the app icon) as a square JPEG, for the downloaded file */
+let dlCoverP=null;
+function dlCover(){
+ if(dlCoverP)return dlCoverP;
+ dlCoverP=new Promise(res=>{
+  const done=c=>c.toBlob(b=>b?b.arrayBuffer().then(r=>res(new Uint8Array(r)),()=>res(null)):res(null),'image/jpeg',.9);
+  const fallback=()=>{try{const c=audioArtCanvas('shalom-stream'),q=document.createElement('canvas');q.width=q.height=600;const g=q.getContext('2d');g.drawImage(c,(c.width-c.height)/2,0,c.height,c.height,0,0,600,600);done(q)}catch(_){res(null)}};
+  const l=document.querySelector('link[rel="icon"]');if(!l||!l.href)return fallback();
+  const im=new Image();
+  im.onload=()=>{try{const q=document.createElement('canvas');q.width=q.height=600;const g=q.getContext('2d');g.fillStyle='#14181f';g.fillRect(0,0,600,600);const sc=Math.min(600/im.naturalWidth,600/im.naturalHeight);const w=im.naturalWidth*sc,h=im.naturalHeight*sc;g.drawImage(im,(600-w)/2,(600-h)/2,w,h);done(q)}catch(_){fallback()}};
+  im.onerror=fallback;im.src=l.href;
+ });
+ return dlCoverP;
+}
+/* Write ID3 tags (title, artist, "Shalom Stream", cover picture) into an MP3. Other formats are returned unchanged. */
+function id3Tag(bytes,tags,cover){
+ const enc=new TextEncoder(),cat=a=>{let n=0;a.forEach(x=>n+=x.length);const o=new Uint8Array(n);let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o};
+ const u16=t=>{const o=new Uint8Array(2+t.length*2);o[0]=255;o[1]=254;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);o[2+i*2]=c&255;o[3+i*2]=c>>8}return o};
+ const frame=(id,body)=>{const h=new Uint8Array(10);h.set(enc.encode(id),0);const n=body.length;h[4]=n>>>24&255;h[5]=n>>>16&255;h[6]=n>>>8&255;h[7]=n&255;return cat([h,body])};
+ const text=(id,t)=>frame(id,cat([Uint8Array.of(1),u16(String(t)),Uint8Array.of(0,0)]));
+ const fr=[];
+ fr.push(text('TIT2',tags.title),text('TPE1',tags.artist),text('TPE2',tags.artist),text('TALB',tags.album),text('TPUB',tags.album));
+ fr.push(frame('COMM',cat([Uint8Array.of(1),enc.encode('eng'),Uint8Array.of(255,254,0,0),u16(tags.comment),Uint8Array.of(0,0)])));
+ if(tags.url)fr.push(frame('WXXX',cat([Uint8Array.of(0,0),enc.encode(tags.url)])));
+ if(cover)fr.push(frame('APIC',cat([Uint8Array.of(0),enc.encode('image/jpeg'),Uint8Array.of(0,3,0),cover])));
+ const body=cat(fr),n=body.length,h=Uint8Array.of(73,68,51,3,0,0,n>>>21&127,n>>>14&127,n>>>7&127,n&127);
+ let st=0;
+ if(bytes[0]===73&&bytes[1]===68&&bytes[2]===51){st=10+((bytes[6]&127)<<21|(bytes[7]&127)<<14|(bytes[8]&127)<<7|(bytes[9]&127))+((bytes[5]&16)?10:0)}
+ return cat([h,body,bytes.subarray(st)]);
+}
+const looksMp3=(b,type,url)=>(b[0]===73&&b[1]===68&&b[2]===51)||(b[0]===255&&(b[1]&224)===224)||/mpeg|mp3/i.test(type||'')||/\.mp3(\?|$)/i.test(url||'');
+function saveBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000)}
+async function downloadAudio(id){
+ if(!user){toast('Sign in to download');openListenerAuth('in');return}
+ const x=findContent(id);if(!x||!x.audioUrl){toast('This audio cannot be downloaded');return}
+ if(dlBusy)return;dlBusy=true;toast('Downloading…');
+ const name=dlName(x,x.audioUrl);
+ try{
+  const r=await fetch(x.audioUrl);if(!r.ok)throw new Error('bad response');
+  const buf=new Uint8Array(await r.arrayBuffer()),type=r.headers.get('content-type')||'';
+  let out=new Blob([buf],{type:type||'audio/mpeg'});
+  if(looksMp3(buf,type,x.audioUrl)){
+   try{
+    const cover=await dlCover();
+    let link='';try{link=contentLink(x.id)}catch(_){}
+    out=new Blob([id3Tag(buf,{title:x.title||'Untitled',artist:x.artist||x.speaker||'Shalom Stream',album:'Shalom Stream',comment:'Downloaded from Shalom Stream',url:/^[\x20-\x7e]+$/.test(link)?link:''},cover)],{type:'audio/mpeg'});
+   }catch(_){}
+  }
+  saveBlob(out,name);toast('Download started');
+ }catch(_){
+  const a=document.createElement('a');a.href=x.audioUrl;a.download=name;a.target='_blank';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('Download started');
+ }finally{dlBusy=false}
+}
 function songMore(id,btn){
  if(miniMenu&&miniFor===String(id)){closeSongMore();return}
  closeSongMore();
  const x=songs.find(y=>String(y.id)===String(id));if(!x||!btn)return;
  const m=document.createElement('div');m.className='mini-menu';m.setAttribute('role','menu');
- m.innerHTML=(x.creatorId?`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(x.creatorId)}')">View profile</button>`:'')+`<button type="button" role="menuitem" onclick="closeSongMore();shareContent('${e(x.id)}')">Share this song</button>`;
+ m.innerHTML=(x.creatorId?`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(x.creatorId)}')">View profile</button>`:'')+`<button type="button" role="menuitem" onclick="closeSongMore();shareContent('${e(x.id)}')">Share this song</button>`+(x.audioUrl?`<button type="button" role="menuitem" onclick="closeSongMore();downloadAudio('${e(x.id)}')">Download</button>`:'');
  document.body.appendChild(m);miniMenu=m;miniFor=String(id);
  const r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
  let left=Math.min(Math.max(8,r.right-w),window.innerWidth-w-8),top=r.bottom+4;
@@ -1496,16 +1580,31 @@ function rankArtists(A,S){
  const best=sc.slice().sort((x,y)=>y.score-x.score).slice(0,3).filter(a=>a.score>0).map(a=>a.id);
  out.forEach(a=>{a.top=trendPhase()!=='rise'&&best.includes(a.id)});return out;
 }
+/* ============ DAILY SONG ROTATION ============
+   Songs change places every day. New songs (last 7 days) and older songs are shuffled separately
+   with that day's seed, then woven together one new, one old, one new ... so a different song is on
+   top each day and new songs always get a turn in front. The group that leads switches day by day. */
+const dayKey=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+function dailyMix(list){
+ if(list.length<2)return list;
+ const d=dayKey(),cut=Date.now()-7*864e5,isNew=x=>x.createdAt&&new Date(x.createdAt).getTime()>=cut,r=x=>hashStr(String(x.id)+':day'+d);
+ const nw=list.filter(isNew).sort((a,b)=>r(a)-r(b)),old=list.filter(x=>!isNew(x)).sort((a,b)=>r(a)-r(b)),out=[];
+ let useNew=d%2===0;
+ while(nw.length||old.length){const src=(useNew&&nw.length)||!old.length?nw:old;out.push(src.shift());useNew=!useNew}
+ return out;
+}
+let songQ='';
+function paintMusic(){const L=songQ?songs.filter(x=>sHit(songQ,[x.title,x.artist,x.album,x.genre])):songs;fill('musicCards',L,songCard,songQ?'No songs match “'+e(songQ)+'”.':'No songs yet.')}
 function applyTrends(){
  const ph=trendPhase(),cs={};
  artists.forEach(a=>cs[a.id]=a.score||0);
  const score=x=>(x.pc||0)+(cs[x.creatorId]||0);
  const sets=[['song','songs'],['video','videos'],['message','messages']];
- songs=trendSrv?bySrv(songs,trendSrv.song):trendSort(songs,score,x=>x.id);
+ songs=dailyMix(songs);
  videos=trendSrv?bySrv(videos,trendSrv.video):trendSort(videos,score,x=>x.id);
  messages=trendSrv?bySrv(messages,trendSrv.message):trendSort(messages,score,x=>x.id);
  const sub=document.getElementById('trendSub');
- if(sub)sub.textContent=ph==='rise'?'Rising voices worth discovering this week':ph==='mix'?'A mix of rising voices and crowd favourites':'What listeners are playing this week';
+ if(sub)sub.textContent=ph==='rise'?'Rising voices worth discovering this week':ph==='mix'?'A mix of rising voices and crowd favourites':'A fresh pick of songs every day';
 }
 /* When a new week starts while the page is open, ask Supabase again and re-order without a reload. */
 let shownPhase=null;
@@ -1527,7 +1626,7 @@ function render(){
  fill('newVideos',newestFirst(videos).slice(0,HOME_MAX),videoCard,'No videos yet.');
  fill('homeChurches',churches.slice(0,HOME_MAX),churchCard,'No churches yet.');
  fill('homeMessages',messages.slice(0,HOME_MAX),messageCard,'No messages yet.');
- fill('musicCards',songs,songCard,'No songs yet.');
+ paintMusic();
  renderArtists();
  fill('churchCards',churches,churchCard,'No churches yet.');
  renderChurchContent();
@@ -1719,6 +1818,9 @@ function onEnded(){if(PS.repeat==='one'&&cur){if(cur.audioUrl){audio.currentTime
 function setNowArt(){
  if(!cur)return;const seed=cur.id||cur.title,isSong=songs.some(x=>String(x.id)===String(cur.id));let t=okThumb(cur.thumbnailUrl);
  if(isSong&&t&&genThumb(t))t='';
+ /* the owner's profile picture comes first, so the player shows who the song belongs to */
+ const own=cur.creatorId?okThumb(CAV.get(String(cur.creatorId))||((artists.find(a=>String(a.id)===String(cur.creatorId))||{}).avatar)||''):'';
+ if(own)t=own;
  const fill=(el,cls)=>{el.style.background=t?`url('${t}') center/cover`:'';el.innerHTML=t?'':(isSong?musicArt(seed,cls):brandArt(seed,cls))};
  fill($('nowArt'),'sm');fill($('npArt'),'');
  $('npTitle').textContent=cur.title||'';$('npArtist').textContent=cur.artist||cur.speaker||'';
@@ -1939,6 +2041,18 @@ $('searchInput').addEventListener('input',ev=>{
   catch(err){/* the instant results from the loaded lists stay on screen */}
  },250);
 });
+
+/* new day while the page is open: re-order songs without a reload */
+let shownDay=dayKey();
+setInterval(()=>{const k=dayKey();if(k!==shownDay&&songs.length){shownDay=k;applyTrends();render()}},60000);
+/* phone search bar and the song filter on the Music page */
+(function(){
+ const tb=document.querySelector('.topbar'),inp=$('searchInput');
+ function openS(){tb.classList.add('s-open');setTimeout(()=>inp.focus(),30)}
+ function closeS(){tb.classList.remove('s-open');if(inp.value){inp.value='';inp.dispatchEvent(new Event('input'))}}
+ $('searchToggle').addEventListener('click',openS);$('searchClose').addEventListener('click',closeS);
+ const sf=$('songFind');let t;sf.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{songQ=sf.value.trim();paintMusic()},120)});
+})();
 
 /* CREATOR-START */
 let creator=null,cData=null,cFeed=null,cContent=[],cPeriod='30d',cMetric='views',cLoading=true;
@@ -2237,7 +2351,7 @@ function npSocial(){
  const s=$('npSocial');if(!s)return;if(!cur){s.innerHTML='';return}
  let who='';if(cur.creatorId){const ar=artists.find(a=>String(a.id)===String(cur.creatorId)),fol=following.has(String(cur.creatorId));
   who=`<div class="np-artist"><button class="np-who" onclick="openCreator('${e(cur.creatorId)}')">${av(ar&&ar.avatar,cur.artist)}<span><strong>${e(cur.artist)}</strong><small>View profile</small></span></button><button class="outline-btn follow-btn np-follow${fol?' on':''}" onclick="toggleFollow('${e(cur.creatorId)}',this)">${fol?'Following':'Follow'}</button></div>`}
- s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="outline-btn np-addpl" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,18)}Add to playlist</button>`:'')+`<button class="outline-btn np-addpl" onclick="shareContent('${e(cur.id)}')">Share link</button>`+engHtml();engLoad(cur.id);
+ s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="outline-btn np-addpl" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,18)}Add to playlist</button>`:'')+`<button class="outline-btn np-addpl" onclick="shareContent('${e(cur.id)}')">Share link</button>`+(cur.audioUrl?`<button class="outline-btn np-addpl" onclick="downloadAudio('${e(cur.id)}')">${ic(DL_ICON,18)}Download</button>`:'')+engHtml();engLoad(cur.id);
 }
 function listenerAuth(host,mode,done){
  const T={join:['Create your account','Create account'],in:['Sign in','Sign in'],reset:['Reset your password','Save new password']}[mode];
@@ -2260,7 +2374,7 @@ function engGate(mode){
  listenerAuth(g,mode||'join',()=>{g.remove();loadCreator();engLoad(engId)});
 }
 function openListenerAuth(mode){
- showModal(`<h2>Sign in to ShalomStream</h2><p>Sign in with your username to like songs, write comments and follow creators.</p><div class="eng-gate" id="lmHost"></div>`);
+ showModal(`<h2>Sign in to ShalomStream</h2><p>Sign in with your username to like songs, write comments, follow creators and download audio.</p><div class="eng-gate" id="lmHost"></div>`);
  listenerAuth($('lmHost'),mode||'in',()=>{closeModal();loadCreator();loadAll()});
 }
 
