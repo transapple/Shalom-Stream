@@ -1,5 +1,5 @@
 /* Shalom Stream service worker: installable app + offline shell + push notifications */
-const CACHE = 'shalomstream-v3';
+const CACHE = 'shalomstream-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

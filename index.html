@@ -814,6 +814,18 @@ body.wv-open .modal-backdrop{z-index:1600}
 .chat-form .gold-btn{height:44px;padding:0 20px;border-radius:22px}
 .prof-main h2 .prof-vb{display:inline-block;vertical-align:middle;margin-left:8px;line-height:0;position:relative;top:-2px}
 </style>
+
+<style id="notifGateCss">
+.nf-bar{justify-content:space-between}.nf-back{margin-left:auto}
+#notifGate{position:fixed;inset:0;z-index:99998;background:#0c0f14;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));text-align:center;font-family:Inter,system-ui,sans-serif;color:#eef1f5;overflow:auto}
+#notifGate.show{display:flex}
+#notifGate img{width:96px;height:96px;border-radius:50%;box-shadow:0 0 0 1px #2f3946,0 18px 50px rgba(216,169,78,.18)}
+#notifGate .ng-bell{width:64px;height:64px;border-radius:50%;background:#d8a94e;color:#1a1305;display:grid;place-items:center;margin:22px 0 0}
+#notifGate h1{font-family:Newsreader,Georgia,serif;font-weight:600;font-size:28px;margin:20px 0 8px}
+#notifGate p{margin:0 0 26px;color:#8e99a8;font-size:15px;line-height:1.55;max-width:340px}
+#notifGate button{width:100%;max-width:340px;height:52px;border-radius:14px;font-size:16px;font-weight:650;cursor:pointer;border:0;background:#d8a94e;color:#1a1305}
+#notifGate #ngHelp{display:none;margin-top:18px;max-width:340px;color:#e8b4b0;font-size:14px;line-height:1.55}
+</style>
 </head>
 <body>
 <div id="pwaGate" role="dialog" aria-label="Install Shalom Stream">
@@ -844,11 +856,51 @@ body.wv-open .modal-backdrop{z-index:1600}
 })();
 </script>
 
+<div id="notifGate" role="dialog" aria-modal="true" aria-label="Turn on notifications">
+  <img src="icon-192.png" alt="">
+  <div class="ng-bell"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></div>
+  <h1>Turn on notifications</h1>
+  <p>ShalomStream needs notifications to work. Turn them on to hear about new songs, replies and messages, then the app will open for you.</p>
+  <button type="button" id="ngBtn">Turn on notifications</button>
+  <div id="ngHelp"></div>
+</div>
+<script>
+(function(){
+  var gate=document.getElementById('notifGate'),btn=document.getElementById('ngBtn'),help=document.getElementById('ngHelp');
+  function supported(){return 'Notification' in window}
+  function perm(){return supported()?Notification.permission:'granted'}   /* a browser with no notification support cannot be blocked */
+  var wasOn=false;
+  function check(){
+    var ok=perm()==='granted';
+    gate.classList.toggle('show',!ok);
+    if(ok&&!wasOn){wasOn=true;try{if(typeof ssPushSync==='function')ssPushSync(true)}catch(e){}}
+    if(!ok)wasOn=false;
+    if(perm()==='denied'){
+      btn.textContent='I have turned it on, check again';
+      help.style.display='block';
+      help.textContent='Notifications are blocked. Open your phone Settings, find ShalomStream (or your browser), open Notifications, and switch them on. Then come back here.';
+    }else{btn.textContent='Turn on notifications';help.style.display='none'}
+  }
+  btn.onclick=function(){
+    if(perm()==='denied'){location.reload();return}      /* reload re-reads the phone setting */
+    try{
+      var r=Notification.requestPermission(function(){check()});
+      if(r&&r.then)r.then(check,check);
+    }catch(e){check()}
+  };
+  check();
+  setInterval(check,1500);
+  document.addEventListener('visibilitychange',check);
+  addEventListener('focus',check);
+  try{navigator.permissions.query({name:'notifications'}).then(function(st){st.onchange=check}).catch(function(){})}catch(e){}
+})();
+</script>
+
 <div class="app" id="app">
 <header class="topbar">
   <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a class="brand" href="#" onclick="showPage('home')"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg></span><span class="wm"><i>Shalom</i><b>Stream</b></span></a>
-  <div class="search"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="searchInput" placeholder="Search songs, artists, churches, sermons..." /><button type="button" class="icon-btn search-close" id="searchClose" aria-label="Close search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="search"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="searchInput" placeholder="Search songs, artists, churches, sermons..." /><button type="button" class="icon-btn search-close" id="searchClose" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>
   <button type="button" class="icon-btn search-toggle" id="searchToggle" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
   <div class="top-actions">
     <button class="gold-btn" id="authBtn" onclick="authClick()">Sign in</button>
@@ -988,7 +1040,6 @@ body.wv-open .modal-backdrop{z-index:1600}
     <div class="progress"><span id="curTime">0:00</span><div class="bar" id="seek"><i id="barFill"></i></div><span id="durTime">0:00</span></div>
   </div>
   <div class="right-player"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><div class="vol" id="vol"><i id="volFill"></i></div><button class="ctrl" id="saveBtn" onclick="toggleSave()" aria-label="Like and save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg></button></div>
-  <button class="ctrl player-close" id="closePlayer" aria-label="Close player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <div class="np-sheet" id="npSheet" role="dialog" aria-modal="true" aria-label="Player controls">
@@ -1028,7 +1079,7 @@ body.wv-open .modal-backdrop{z-index:1600}
 </div>
 
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
-  <div class="modal"><button class="close" onclick="closeModal()">×</button><div id="modalContent"></div></div>
+  <div class="modal"><div id="modalContent"></div></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1986,7 +2037,8 @@ function openModal(type){
 }
 /* ============ WATCH SCREEN: the whole screen is the video. Options live behind the three dots. ============ */
 const WV_DOTS='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
-const WV_X='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const WV_BACK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const WV_X_OLD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 let wvCtx=null,wvTimer=null;
 function mediaModal(title,url,missing,id){
  closeWatchDom();
@@ -2001,7 +2053,7 @@ function mediaModal(title,url,missing,id){
  const x=id?findContent(id):null;
  wvCtx={id,orig,creatorId:x&&x.creatorId};
  const el=document.createElement('div');el.id='watchView';el.className='wv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
- el.innerHTML=`<div class="wv-bar"><button class="wv-btn" type="button" aria-label="Close" onclick="closeWatch()">${WV_X}</button><div class="wv-title"><span class="mq-in">${e(title)}</span></div>${id?`<button class="wv-btn" type="button" aria-label="More options" aria-haspopup="true" onclick="wvMenu(this)">${WV_DOTS}</button>`:''}</div><div class="wv-hot" onclick="wvShowBar()"></div><div class="wv-stage">${stage}</div>${id?`<div class="wv-sheet" id="wvSheet"><div class="wv-sheet-h"><strong>Likes &amp; comments</strong><button class="wv-btn" type="button" aria-label="Close comments" onclick="wvSheet(false)">${WV_X}</button></div><div class="wv-sheet-b">${engHtml()}</div></div>`:''}`;
+ el.innerHTML=`<div class="wv-bar"><button class="wv-btn" type="button" aria-label="Back" onclick="closeWatch()">${WV_BACK}</button><div class="wv-title"><span class="mq-in">${e(title)}</span></div>${id?`<button class="wv-btn" type="button" aria-label="More options" aria-haspopup="true" onclick="wvMenu(this)">${WV_DOTS}</button>`:''}</div><div class="wv-hot" onclick="wvShowBar()"></div><div class="wv-stage">${stage}</div>${id?`<div class="wv-sheet" id="wvSheet"><div class="wv-sheet-h"><strong>Likes &amp; comments</strong><button class="wv-btn" type="button" aria-label="Back" onclick="wvSheet(false)">${WV_BACK}</button></div><div class="wv-sheet-b">${engHtml()}</div></div>`:''}`;
  document.body.appendChild(el);document.body.classList.add('wv-open');
  ovlPush();
  if(id)engLoad(id);
@@ -2174,7 +2226,7 @@ async function doLogout(){
 const HIC=(d)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const HI={bell:HIC('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'),chat:HIC('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>'),music:HIC('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),user:HIC('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),studio:HIC('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/>'),help:HIC('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>')};
 const hbBadge=n=>n>0?`<i class="hb-badge">${n>9?'9+':n}</i>`:'';
-const hubBar=t=>`<div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account">&#8592;</button><h2>${t}</h2></div>`;
+const hubBar=t=>`<div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>${t}</h2></div>`;
 function openAccount(tab){openHub(tab==='account'?'profile':tab==='replies'?'messages':'hub')}
 function openHub(view,noload){
  if(!user)return openGuestMenu();
@@ -2188,6 +2240,7 @@ function openHub(view,noload){
    +tile("openHub('messages')",HI.chat,'Replies','Chat with creators and listeners',replies.unread)
    +tile("openHub('activity')",HI.music,'My activity','Played, liked, watched, commented',0)
    +tile("openHub('profile')",HI.user,'My profile','Photo, name, password, theme',0)
+   +(String(user.username||'').toLowerCase()==='david'?tile("openAdminPanel()",HI.studio,'Admin panel','Open the ShalomStream admin panel',0):'')
    +(isCreator?(creator&&creator.id?tile("openCreator('"+e(creator.id)+"')",HI.studio,'My public page','What listeners see of your work',0):'')+tile("openSupport()",HI.help,'Contact admin','Questions, complaints, appeals',supUn):'')
    +`</div><div class="acct-foot"><button id="logoutBtn" class="acct-logout" type="button" onclick="doLogout()">Log out</button></div></div>`);
   if(!noload)loadReplies();
@@ -2204,7 +2257,7 @@ function openHub(view,noload){
  }
  if(view==='profile'){
   acctTab='account';
-  showFull(`<div class="acct-panel"><div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account">&#8592;</button><h2>My profile</h2></div><div id="acctBody"></div></div>`);
+  showFull(`<div class="acct-panel"><div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>My profile</h2></div><div id="acctBody"></div></div>`);
   paintAcct();return;
  }
  if(view==='activity'){
@@ -2222,7 +2275,7 @@ async function loadChats(){
 function openChat(i){
  const t=(chats.items||[])[i];if(!t)return;
  chatCur={role:t.role,other:t.other,name:t.name,avatar:t.avatar};chatN=-1;acctView='chat';
- showFull(`<div class="acct-panel chat-pg"><div class="hub-bar"><button type="button" class="hub-back" onclick="chatClose()" aria-label="Back to chats">&#8592;</button>${av(t.avatar,t.name,'')}<h2 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(t.name)}</h2></div><div id="chatMsgs" class="chat-msgs"><p class="au-sub">Loading\u2026</p></div><form id="chatForm" class="chat-form"><textarea id="chatIn" rows="1" maxlength="500" placeholder="Type a message"></textarea><button class="gold-btn" type="submit">Send</button></form></div>`);
+ showFull(`<div class="acct-panel chat-pg"><div class="hub-bar"><button type="button" class="hub-back" onclick="chatClose()" aria-label="Back to chats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>${av(t.avatar,t.name,'')}<h2 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(t.name)}</h2></div><div id="chatMsgs" class="chat-msgs"><p class="au-sub">Loading\u2026</p></div><form id="chatForm" class="chat-form"><textarea id="chatIn" rows="1" maxlength="500" placeholder="Type a message"></textarea><button class="gold-btn" type="submit">Send</button></form></div>`);
  const f=$('chatForm'),ta=$('chatIn');
  ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,110)+'px'});
  f.addEventListener('submit',async ev=>{ev.preventDefault();const body=ta.value.trim();if(!body)return;ta.value='';ta.style.height='auto';
@@ -2261,7 +2314,9 @@ function paintActivity(){
  else if(actTab==='comments')body=L.map(x=>`<div class="hub-row" style="cursor:default"><span class="hub-rt"><b style="white-space:pre-wrap;font-weight:500">${e(x.body)}</b><small>on ${e(x.content_title||'')} · ${ago(x.created_at)}</small></span></div>`).join('');
  else body=L.map(x=>row(x.avatar_url,x.name,x.verified?'Verified':'Creator',`openCreator('${e(x.id)}')`)).join('');
  const empty={played:'Songs you play will appear here.',watched:'Videos and messages you watch will appear here.',liked:'Things you like will appear here.',comments:'Your comments will appear here.',following:'Creators you follow will appear here.'}[actTab];
+ const _cs=h.querySelector('.hub-chips'),_sl=_cs?_cs.scrollLeft:0;
  h.innerHTML=`<p class="au-sub">${c.plays||0} plays · ${c.likes||0} likes · ${c.comments||0} comments · following ${c.following||0}. Only you can see this.</p><div class="hub-chips">${T.map(t=>`<button type="button" class="hub-chip${actTab===t[0]?' on':''}" onclick="actTab='${t[0]}';paintActivity()">${t[1]}</button>`).join('')}</div><div>${body||`<p class="au-sub">${empty}</p>`}</div>${(actTab==='played'||actTab==='watched')&&L.length?'<button type="button" class="outline-btn" style="width:100%;margin-top:14px" onclick="actClear()">Clear play and watch history</button>':''}`;
+ const _c2=h.querySelector('.hub-chips');if(_c2){_c2.scrollLeft=_sl;const _on=_c2.querySelector('.hub-chip.on');if(_on){const l=_on.offsetLeft-_c2.offsetLeft,r=l+_on.offsetWidth;if(l<_c2.scrollLeft||r>_c2.scrollLeft+_c2.clientWidth)_c2.scrollLeft=Math.max(0,l-16)}}
 }
 function curTheme(){return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'}
 function paintThemeSeg(){document.querySelectorAll('.acct-theme .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.th===curTheme()))}
@@ -2299,7 +2354,7 @@ function paintAcct(){
 }
 setInterval(()=>{if(user&&!document.hidden)loadReplies()},60000);
 /* CREATOR-END */
-$('closePlayer').addEventListener('click',closePlayer);
+{const cp=$('closePlayer');if(cp)cp.addEventListener('click',closePlayer)}
 $('copyYear').textContent=new Date().getFullYear();
 if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&user)setUser(null)});
 loadAll();
@@ -2705,7 +2760,7 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
   document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&root.classList.contains('open')){if(!root.querySelector('#adBg').hidden)sheet(false);else close()}});
  }
  function open(){
-  if(!isAdmin){toast('This account is not an admin');return}
+  if(!isAdmin){check().then(function(){if(isAdmin)open();else toast('This account is not an admin')});return}
   build();S.data={};S.q='';root.classList.add('open');document.documentElement.style.overflow='hidden';tabs();render();
  }
  function close(){if(!root)return;sheet(false);root.classList.remove('open');document.documentElement.style.overflow=''}
@@ -3103,7 +3158,7 @@ function ssBellOpen(){
  (notes.items||[]).forEach(function(n){L.push({t:new Date(n.created_at).getTime(),nw:!n.read_at,
   html:'<span class="av" style="color:var(--gold)">'+HI.bell+'</span><span class="hub-rt"><b>'+e(n.title)+'</b><small>'+e(n.body)+' \u00b7 '+ago(n.created_at)+'</small></span>',go:"openHub('notices')"})});
  L.sort(function(a,b){return b.t-a.t});
- showFull('<div class="acct-panel"><div class="hub-bar"><h2>Notifications</h2></div>'+ssPushBox()+'<div class="nf-list">'+(L.length?L.map(function(x){return '<button type="button" class="hub-row nf-row'+(x.nw?' new':'')+'" onclick="'+x.go+'">'+x.html+'</button>'}).join(''):'<p class="au-sub">Nothing new yet. New songs from creators you follow, replies to your comments and messages from ShalomStream will show here.</p>')+'</div></div>');
+ showFull('<div class="acct-panel"><div class="hub-bar nf-bar"><h2>Notifications</h2><button type="button" class="hub-back nf-back" onclick="closeModal()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>'+ssPushBox()+'<div class="nf-list">'+(L.length?L.map(function(x){return '<button type="button" class="hub-row nf-row'+(x.nw?' new':'')+'" onclick="'+x.go+'">'+x.html+'</button>'}).join(''):'<p class="au-sub">Nothing new yet. New songs from creators you follow, replies to your comments and messages from ShalomStream will show here.</p>')+'</div></div>');
  try{localStorage.setItem(SEEN_KEY,String(Date.now()))}catch(_){}
  if(notes.unread>0)api.post('/notifications/read').then(function(){notes.unread=0;updateAcctBtn();ssBell()}).catch(function(){});
  if(replies.unread>0)api.post('/replies/read').then(function(){replies.unread=0;updateAcctBtn();ssBell()}).catch(function(){});
@@ -3269,5 +3324,16 @@ async function loadVCol(){try{var r=ok(await sb.rpc('verified_colors'));(r||[]).
 if(typeof sb!=='undefined'&&sb)loadVCol();
 var SHARE_IC='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 </script>
+<style id="uiTweaks4">
+.brand-mark{background-size:calc(100% - 6px) calc(100% - 6px)}
+.search{max-width:none}
+@media(max-width:700px){.search-toggle{margin-right:-8px}}
+</style>
+<style id="uiTweaks5">
+.modal>.close,.close{display:none!important}
+.hub-bar{padding-right:0!important}
+.hub-back{display:inline-grid!important;place-items:center;padding:0!important;line-height:1;font-size:0}
+.hub-back svg{display:block}
+</style>
 </body>
 </html>
