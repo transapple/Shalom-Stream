@@ -3284,7 +3284,7 @@ async function ssPushEnable(){
  var ok=await ssPushSync(true);
  toast(ok?'Phone alerts are on':'Could not turn on alerts. Check your connection and try again.');
  ssPushPaint();
- if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('ShalomStream',{body:'Phone alerts are on. You will hear from us here.',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
+ if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('Shalom Stream',{body:'Phone alerts are on. You will hear from us here.',icon:'./notif-icon.png',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
 }
 function ssPushPaint(){var h=document.getElementById('ssPushBox');if(h)h.outerHTML=ssPushBox()}
 function ssPushBox(){
