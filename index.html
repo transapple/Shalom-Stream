@@ -965,7 +965,7 @@ body.wv-open .modal-backdrop{z-index:1600}
 
 <div class="np-sheet" id="npSheet" role="dialog" aria-modal="true" aria-label="Player controls">
  <div class="np-panel">
-  <div class="np-head"><button class="ctrl" id="npClose" aria-label="Close controls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><strong>Now playing</strong><span></span></div>
+  <div class="np-head"><button type="button" class="np-down" id="npClose" aria-label="Close controls"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><strong>Now playing</strong><span></span></div>
   <div class="np-art" id="npArt"></div>
   <div class="np-title"><strong id="npTitle"></strong><span id="npArtist"></span></div>
   <div class="np-seek"><span id="npCur">0:00</span><input type="range" class="rng" id="npSeek" min="0" max="1000" value="0" aria-label="Seek"><span id="npDur">0:00</span></div>
@@ -2196,7 +2196,7 @@ function paintActivity(){
  else if(actTab==='watched')body=L.map(x=>row(x.thumbnail_url,x.title,e(x.speaker||x.artist_name||x.kind)+' · '+ago(x.last_at),`actWatch('${e(x.id)}')`)).join('');
  else if(actTab==='liked')body=L.map(x=>row(x.thumbnail_url,x.title,e(x.artist_name||x.kind)+' · liked '+ago(x.created_at),`actOpen('${e(x.kind)}','${e(x.id)}')`)).join('');
  else if(actTab==='comments')body=L.map(x=>`<div class="hub-row" style="cursor:default"><span class="hub-rt"><b style="white-space:pre-wrap;font-weight:500">${e(x.body)}</b><small>on ${e(x.content_title||'')} · ${ago(x.created_at)}</small></span></div>`).join('');
- else body=L.map(x=>row(x.avatar_url,x.name,x.verified?'Verified':'Creator',`openCreator('${e(x.id)}')`)).join('');
+ else body=L.map(x=>row(x.avatar_url,x.name,x.verified?sealBadge(x.verified_color,16)+' Verified':'Creator',`openCreator('${e(x.id)}')`)).join('');
  const empty={played:'Songs you play will appear here.',watched:'Videos and messages you watch will appear here.',liked:'Things you like will appear here.',comments:'Your comments will appear here.',following:'Creators you follow will appear here.'}[actTab];
  h.innerHTML=`<p class="au-sub">${c.plays||0} plays · ${c.likes||0} likes · ${c.comments||0} comments · following ${c.following||0}. Only you can see this.</p><div class="hub-chips">${T.map(t=>`<button type="button" class="hub-chip${actTab===t[0]?' on':''}" onclick="actTab='${t[0]}';paintActivity()">${t[1]}</button>`).join('')}</div><div>${body||`<p class="au-sub">${empty}</p>`}</div>${(actTab==='played'||actTab==='watched')&&L.length?'<button type="button" class="outline-btn" style="width:100%;margin-top:14px" onclick="actClear()">Clear play and watch history</button>':''}`;
 }
@@ -2403,19 +2403,27 @@ function renderProfile(){
  const list=(L,none)=>L.length?`<div class="row-list">${L.map(row).join('')}</div>`:`<div class="empty">${none}</div>`;
  const body=profTab==='music'?list(S,'No songs yet.'):profTab==='albums'?(Object.keys(alb).length?Object.entries(alb).map(([k,L])=>`<div class="c-card"><div class="c-card-head"><h3>${e(k)}</h3><span class="badge" style="margin:0">${L.length} song${L.length>1?'s':''}</span></div>${list(L)}</div>`).join(''):'<div class="empty">No albums or playlists yet.</div>'):list(items.filter(x=>x.kind!=='song'),'No messages or videos yet.');
  $('profileRoot').innerHTML=`
- <div class="prof"><button class="prof-more" id="profMoreBtn" aria-label="More options" aria-haspopup="true" onclick="profMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="prof-menu" id="profMenu" role="menu">${mine?`<button role="menuitem" onclick="profMenu();editProfile()">Edit profile</button>`:`<button role="menuitem" onclick="profMenu();profFollow()">${fol?'Unfollow':'Follow'}</button>`}<button role="menuitem" onclick="profMenu();shareCreator()">Share profile</button><button role="menuitem" onclick="profMenu();profCopy()">Copy profile link</button><button role="menuitem" onclick="profMenu();openSupport()">${mine?'Help and support':'Report or get help'}</button></div>${av(p.avatar_url,p.name,'xl')}<div class="prof-main"><h2>${e(p.name)}</h2><p class="prof-sub">${e(kind)}${p.location?', '+e(p.location):''}${p.verified?'<span class="badge">Verified</span>':''}</p>
- <div class="prof-stats"><span><b id="profFol">${fmtN(Number(p.followers)||0)}</b> followers</span><span><b>${fmtN(Number(p.plays)||0)}</b> plays</span><span><b>${S.length}</b> songs</span><span><b>${items.filter(x=>x.kind!=='song').length}</b> videos</span></div>
+ <div class="prof"><button class="prof-more" id="profMoreBtn" aria-label="More options" aria-haspopup="true" onclick="profMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="prof-menu" id="profMenu" role="menu">${mine?`<button role="menuitem" onclick="profMenu();editProfile()">Edit profile</button>`:`<button role="menuitem" onclick="profMenu();profFollow()">${fol?'Unfollow':'Follow'}</button>`}<button role="menuitem" onclick="profMenu();shareCreator()">Share profile</button><button role="menuitem" onclick="profMenu();profCopy()">Copy profile link</button><button role="menuitem" onclick="profMenu();openSupport()">${mine?'Help and support':'Report or get help'}</button></div>${av(p.avatar_url,p.name,'xl')}<div class="prof-main"><h2>${e(p.name)}</h2><p class="prof-sub">${e(kind)}${p.location?', '+e(p.location):''}${p.verified?sealBadge(p.verified_color,24):''}</p>
+ <div class="prof-stats"><span class="ps ps-blue"><b id="profFol">${fmtN(Number(p.followers)||0)}</b><i>followers</i></span><span class="ps ps-green"><b>${fmtN(Number(p.plays)||0)}</b><i>plays</i></span><span class="ps ps-purple"><b>${S.length}</b><i>songs</i></span><span class="ps ps-red"><b>${items.filter(x=>x.kind!=='song').length}</b><i>videos</i></span></div>
  ${p.description?`<p class="prof-about">${e(p.description)}</p>`:''}
  <div class="btn-row">${mine?`<button class="outline-btn" onclick="editProfile()">Edit profile</button>`:`<button class="gold-btn follow-main${fol?' on':''}" id="profFollow" onclick="profFollow()">${fol?'Following':'Follow'}</button>`}<button class="outline-btn" onclick="shareCreator()">Share</button></div></div></div>
  <div class="ptabs" role="tablist">${[['music','Music'],['albums','Albums and playlists'],['talks','Messages and videos']].map(([k,l])=>`<button class="ptab${k===profTab?' on':''}" role="tab" onclick="profTab='${k}';renderProfile()">${l}</button>`).join('')}</div>${body}`;
 }
 async function profFollow(){const id=String(prof.id),was=following.has(id);await toggleFollow(id,$('profFollow'));const on=following.has(id);if(on!==was){prof.followers=Math.max(0,(Number(prof.followers)||0)+(on?1:-1));$('profFol').textContent=fmtN(prof.followers)}}
 async function shareCreator(){const u=profileLink(prof.id);try{if(navigator.share){await navigator.share({title:prof.name+' on ShalomStream',text:prof.name+' · Creator on Shalom Stream',url:u});return}await navigator.clipboard.writeText(u);toast('Profile link copied')}catch(_){}}
+/* Verified seal: round badge with a zigzag edge, colour chosen by the admin */
+const VCOL={blue:'#1d9bf0',gold:'#e0a100',green:'#16a34a',red:'#e5382f'};
+const VCOL_NAMES={blue:'Blue',gold:'Gold',green:'Green',red:'Red'};
+const vKey=c=>VCOL[c]?c:'blue';
+const SEAL_PTS=(()=>{const n=16,a=[];for(let i=0;i<n*2;i++){const r=i%2?10.3:12,t=Math.PI*i/n-Math.PI/2;a.push((12+r*Math.cos(t)).toFixed(2)+','+(12+r*Math.sin(t)).toFixed(2))}return a.join(' ')})();
+const sealSvg=(c,sz)=>`<svg class="vseal-svg" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true"><polygon points="${SEAL_PTS}" fill="${VCOL[vKey(c)]}" stroke="${VCOL[vKey(c)]}" stroke-width="1.2" stroke-linejoin="round"/><path d="M7.6 12.4l3 3 5.9-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const sealBadge=(c,sz)=>`<span class="vseal" role="img" aria-label="Verified" title="Verified">${sealSvg(c,sz)}</span>`;
+const SHARE_ICON='<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>';
 function npSocial(){
  const s=$('npSocial');if(!s)return;if(!cur){s.innerHTML='';return}
  let who='';if(cur.creatorId){const ar=artists.find(a=>String(a.id)===String(cur.creatorId)),fol=following.has(String(cur.creatorId));
   who=`<div class="np-artist"><button class="np-who" onclick="openCreator('${e(cur.creatorId)}')">${av(ar&&ar.avatar,cur.artist)}<span><strong>${e(cur.artist)}</strong><small>View profile</small></span></button><button class="outline-btn follow-btn np-follow${fol?' on':''}" onclick="toggleFollow('${e(cur.creatorId)}',this)">${fol?'Following':'Follow'}</button></div>`}
- s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="outline-btn np-addpl" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,18)}Add to playlist</button>`:'')+`<button class="outline-btn np-addpl" onclick="shareContent('${e(cur.id)}')">Share link</button>`+(cur.audioUrl?`<button class="outline-btn np-addpl" onclick="downloadAudio('${e(cur.id)}')">${ic(DL_ICON,18)}Download</button>`:'')+engHtml();engLoad(cur.id);
+ s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="np-act np-blue" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,22,2.4)}<span>Add to playlist</span></button>`:'')+`<button class="np-act np-green" onclick="shareContent('${e(cur.id)}')">${ic(SHARE_ICON,22,2.4)}<span>Share link</span></button>`+(cur.audioUrl?`<button class="np-act np-red" onclick="downloadAudio('${e(cur.id)}')">${ic(DL_ICON,22,2.4)}<span>Download</span></button>`:'')+engHtml();engLoad(cur.id);
 }
 function listenerAuth(host,mode,done){
  const T={join:['Create your account','Create account'],in:['Sign in','Sign in'],reset:['Reset your password','Save new password']}[mode];
@@ -2821,13 +2829,19 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
  function creatorSheet(x){
   sheet('<h2>'+e(x.name)+'</h2>'+kv([['Type',TYPE_LABEL[x.type]||x.type],['Status',lbl(x.status)],['Verified',x.verified?'Yes':'No'],['Email',x.email],['Username',x.username],['Phone',x.phone],['Location',x.location],['Category',x.category],['Contact person',x.contact_person],['Address',x.address],['Website',x.website],['Followers',x.follower_count||0],['Items',x.items||0],['Joined',dt(x.created_at)]].concat(x.rejection_reason?[['Rejection reason',x.rejection_reason]]:[]))
    +(x.description?'<div class="ad-body" style="margin-top:12px">'+e(x.description)+'</div>':'')
-   +(x.status!=='approved'?'<button type="button" class="gold-btn" id="adA">Approve creator</button>':'')+'<button type="button" class="'+(x.verified?'outline-btn':'gold-btn')+'" id="adVf">'+(x.verified?'Remove verified badge':'Give verified badge')+'</button>'
+   +(x.status!=='approved'?'<button type="button" class="gold-btn" id="adA">Approve creator</button>':'')+'<div class="ad-vpick"><label>Verified badge colour</label><div class="ad-sw" id="adSw">'+Object.keys(VCOL).map(function(k){return '<button type="button" class="ad-swb'+(k===vKey(x.verified_color)?' on':'')+'" data-c="'+k+'" aria-label="'+VCOL_NAMES[k]+'"><span>'+sealSvg(k,38)+'</span><small>'+VCOL_NAMES[k]+'</small></button>'}).join('')+'</div></div><button type="button" class="'+(x.verified?'outline-btn':'gold-btn')+'" id="adVf">'+(x.verified?'Remove verified badge':'Give verified badge')+'</button>'
    +(x.status!=='rejected'?'<button type="button" class="outline-btn" id="adR">Reject (give a reason)</button>':'')
    +(x.user_id?'<button type="button" class="gold-btn" id="adMsg">Send a message</button>':'')+'<button type="button" class="outline-btn" id="adE">Edit details</button><button type="button" class="outline-btn" id="adCt">See their content</button><button type="button" class="outline-btn ad-danger" id="adDel">Delete account</button><button type="button" class="outline-btn" id="adX">Close</button>');
   document.getElementById('adX').onclick=function(){sheet(false)};
   var a=document.getElementById('adA'),v=document.getElementById('adVf'),r=document.getElementById('adR');
   if(a)a.onclick=function(){act(function(){return rpc('admin_set_creator_status',{p_id:x.id,p_status:'approved',p_reason:null})},'Creator approved')};
-  if(v)v.onclick=function(){act(function(){return rpc('admin_set_verified',{p_id:x.id,p_v:!x.verified})},x.verified?'Badge removed':'Creator verified')};
+  var vc=vKey(x.verified_color);
+  function setVf(on,col){return rpc('admin_set_verified',{p_id:x.id,p_v:on,p_color:col}).catch(function(er){if(/p_color|function|schema cache|Could not find/i.test(String(er&&er.message||'')))return rpc('admin_set_verified',{p_id:x.id,p_v:on});throw er})}
+  document.querySelectorAll('#adSw .ad-swb').forEach(function(b){b.onclick=function(){
+   vc=b.dataset.c;document.querySelectorAll('#adSw .ad-swb').forEach(function(o){o.classList.toggle('on',o===b)});
+   if(x.verified)act(function(){return setVf(true,vc)},'Badge colour changed to '+VCOL_NAMES[vc].toLowerCase());
+  }});
+  if(v)v.onclick=function(){act(function(){return setVf(!x.verified,vc)},x.verified?'Badge removed':'Creator verified')};
   if(r)r.onclick=function(){
    sheet('<h2>Reject '+e(x.name)+'</h2><label for="adWhy">Reason (they will see it)</label><textarea id="adWhy" maxlength="300"></textarea><button type="button" class="gold-btn ad-danger" id="adGo">Reject creator</button><button type="button" class="outline-btn" id="adNo">Cancel</button>');
    document.getElementById('adNo').onclick=function(){creatorSheet(x)};
@@ -2853,11 +2867,7 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
  }
 
  /* ---- wiring into the page ---- */
- var top=document.querySelector('.top-actions');
- if(top&&!document.getElementById('adminSwitchTop')){
-  var tb=document.createElement('button');tb.type='button';tb.id='adminSwitchTop';tb.className='ad-switch-top';tb.textContent='Admin';tb.title='Switch to admin panel';tb.style.display='none';
-  tb.onclick=open;top.insertBefore(tb,top.firstChild);
- }
+ /* The Admin button was removed from the top bar. Admins switch from the account menu (Switch to admin panel). */
  var _su=setUser;setUser=function(u){_su(u);check()};
  var _oa=openAccount;openAccount=function(tab,fp){_oa(tab,fp);inject()};
  window.openAdminPanel=open;window.closeAdminPanel=close;
@@ -2920,6 +2930,43 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
 .more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .more-item{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:16px;padding:14px 6px;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
 .more-item .nav-icon{color:var(--gold);display:flex}
+
+/* ===== Verified seal ===== */
+.vseal{display:inline-flex;align-items:center;justify-content:center;line-height:0;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.vseal-svg{display:block}
+.prof-sub .vseal{margin-left:2px}
+.hub-row .vseal{vertical-align:-3px}
+/* ===== Profile stats: one line, bigger, coloured ===== */
+.prof-stats{display:flex!important;flex-wrap:nowrap!important;justify-content:center;align-items:stretch;gap:6px!important;width:100%;max-width:520px;margin:12px auto!important;font-size:inherit!important;white-space:nowrap}
+.prof-stats .ps{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 2px;border-radius:14px;border:1.5px solid currentColor;background:color-mix(in srgb,currentColor 11%,transparent)}
+.prof-stats .ps b{font-size:clamp(20px,6.4vw,28px)!important;line-height:1.1;font-weight:800;color:inherit!important;letter-spacing:-.01em}
+.prof-stats .ps i{font-style:normal;font-size:clamp(11.5px,3.4vw,14px);font-weight:700;color:inherit;opacity:.92}
+.ps-blue{color:#1d7fe8}.ps-green{color:#15a34a}.ps-purple{color:#8b45e0}.ps-red{color:#e5382f}
+:root[data-theme="light"] .ps-blue{color:#1565c0}:root[data-theme="light"] .ps-green{color:#0f8a3e}:root[data-theme="light"] .ps-purple{color:#7436c4}:root[data-theme="light"] .ps-red{color:#d32a21}
+@media(max-width:700px){
+ .prof-stats{position:relative;left:50%;transform:translateX(-50%);width:calc(100vw - 10px);max-width:none}
+}
+/* ===== Now playing: close (drop-down) button ===== */
+.np-head{grid-template-columns:44px 1fr 44px!important;align-items:center;margin:2px 0 12px!important}
+.np-head strong{grid-column:2;text-align:center}
+#npClose.np-down{grid-column:1;justify-self:start;width:44px!important;height:44px!important;padding:0;border-radius:50%!important;background:#e5382f!important;color:#fff!important;border:0!important;box-shadow:0 3px 10px rgba(229,56,47,.38)!important;display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .15s}
+#npClose.np-down:hover{background:#cf2f27!important}
+#npClose.np-down:active{transform:scale(.94)}
+#npClose.np-down svg{stroke:#fff!important;display:block}
+/* ===== Now playing: coloured action buttons ===== */
+.np-act{width:100%;height:52px;margin:12px 0 0;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:14px;color:#fff;font-size:16.5px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);transition:filter .15s,transform .1s}
+.np-act span{font-weight:800}
+.np-act svg{flex:none;stroke:#fff}
+.np-act:hover{filter:brightness(1.08)}.np-act:active{transform:scale(.985)}
+.np-blue{background:#1d6fe0}.np-green{background:#16a34a}.np-red{background:#e5382f}
+/* ===== Admin: badge colour picker ===== */
+.ad-vpick{margin-top:14px}
+.ad-vpick label{display:block;font-size:13px;font-weight:700;margin:0 0 8px;color:var(--text)}
+.ad-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ad-swb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;border:2px solid var(--line2);background:var(--surface);color:var(--text);cursor:pointer}
+.ad-swb small{font-size:12px;font-weight:700}
+.ad-swb span{line-height:0}
+.ad-swb.on{border-color:var(--text);background:var(--surface2)}
 </style>
 <nav class="bnav" id="bnav" aria-label="Main"><button type="button" class="bn-item active" data-bp="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button type="button" class="bn-item" data-bp="music"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button type="button" class="bn-item" data-bp="live"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>Live</span></button><button type="button" class="bn-item" data-bp="sermons"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11"/></svg><span>Messages</span></button><button type="button" class="bn-item" data-bp="saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg><span>Saved</span></button></nav>
 <script>
