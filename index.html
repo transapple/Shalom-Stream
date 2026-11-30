@@ -791,6 +791,29 @@ body.wv-open .modal-backdrop{z-index:1600}
  .wv-sheet.open{transform:none}
 }
 </style>
+
+<style>
+#modalBackdrop.fullpg{padding:0;align-items:stretch;justify-content:stretch;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+#modalBackdrop.fullpg .modal{position:relative;width:100%;max-width:none;height:100%;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+#modalBackdrop.fullpg #modalContent{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+#modalBackdrop.fullpg .acct-panel{max-height:none;flex:1;min-height:0}
+#modalBackdrop.fullpg .acct-chat{max-height:none;flex:1;min-height:0}
+#modalBackdrop.fullpg .modal>.close{top:calc(12px + env(safe-area-inset-top))}
+#modalBackdrop.fullpg .hub-grid{gap:12px}
+#modalBackdrop.fullpg .hub-tile{min-height:120px}
+.chat-pg{display:flex;flex-direction:column;min-height:0}
+.chat-pg .hub-bar{flex:none;align-items:center}.chat-pg .hub-bar .av{flex:none;width:38px;height:38px}
+.chat-msgs{flex:1;min-height:0;overflow-y:auto;padding:8px 2px;display:flex;flex-direction:column;gap:6px}
+.cm{max-width:80%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.cm.me{align-self:flex-end;background:rgba(184,134,11,.18);border:1px solid rgba(184,134,11,.4);border-bottom-right-radius:4px}
+.cm.them{align-self:flex-start;background:var(--surface2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.cm small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.cm-ctx{align-self:center;font-size:12px;color:var(--muted);text-align:center;margin:10px 0 2px}.cm-ctx b{color:var(--text);font-weight:600}
+.chat-form{flex:none;display:flex;gap:8px;align-items:flex-end;padding-top:10px;border-top:1px solid var(--line)}
+.chat-form textarea{flex:1;resize:none;max-height:110px;border-radius:20px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:11px 15px;font:inherit;font-size:15px;line-height:1.3}
+.chat-form .gold-btn{height:44px;padding:0 20px;border-radius:22px}
+.prof-main h2 .prof-vb{display:inline-block;vertical-align:middle;margin-left:8px;line-height:0;position:relative;top:-2px}
+</style>
 </head>
 <body>
 <div id="pwaGate" role="dialog" aria-label="Install Shalom Stream">
@@ -1124,6 +1147,8 @@ async function route(method,path,body){
    case'/creators/me/feedback':{await needUser();const v=q.get('period');return ok(await sb.rpc('creator_feedback',{p_period:['7d','30d','90d'].includes(v)?v:'30d'}))}
    case'/engage':return ok(await sb.rpc('content_engagement',{p_content:q.get('id')}));
    case'/replies':{await needUser();return ok(await sb.rpc('my_replies'))}
+   case'/chats':{await needUser();return ok(await sb.rpc('chat_threads'))}
+   case'/chat':{await needUser();return ok(await sb.rpc('chat_thread',{p_role:q.get('role')==='creator'?'creator':'viewer',p_other:q.get('other')}))}
    case'/notifications':{await needUser();return ok(await sb.rpc('my_notifications'))}
    case'/me/activity':{await needUser();return ok(await sb.rpc('my_activity'))}
    case'/creator':return ok(await sb.rpc('creator_public',{p_id:q.get('id')}));
@@ -1150,6 +1175,7 @@ async function route(method,path,body){
   if(p==='/comments/reply'){await needUser();ok(await sb.rpc('reply_to_comment',{p_comment:body.id,p_body:String(body.body||'')}));return{ok:true}}
   if(p==='/me/history/clear'){await needUser();ok(await sb.rpc('clear_my_history'));return{ok:true}}
   if(p==='/notifications/read'){await needUser();ok(await sb.rpc('mark_notifications_read',{p_ids:null}));return{ok:true}}
+  if(p==='/chat/send'){await needUser();ok(await sb.rpc('chat_send',{p_role:body.role==='creator'?'creator':'viewer',p_other:body.other,p_body:String(body.body||'')}));return{ok:true}}
   if(p==='/replies/read'){await needUser();ok(await sb.rpc('mark_replies_read'));return{ok:true}}
   if(p==='/me/profile'){const u=await needUser();if(!(u.user_metadata&&u.user_metadata.listener==='true'))throw apiError('This account cannot be edited here.');const data={},nm=String(body.name||'').trim();if(nm)data.name=nm.slice(0,80);
    if(body.avatar){const path=u.id+'/avatar-'+rid()+'.jpg',up=await sb.storage.from(BUCKET).upload(path,body.avatar,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});if(up.error)throw up.error;data.avatar_url=sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl}
@@ -2018,7 +2044,8 @@ function closeWatchDom(){
 function closeWatch(){if(!$('watchView'))return;closeWatchDom();ovlPop(1)}
 function openVideo(id){const v=videos.find(x=>String(x.id)===String(id));if(v){recordEvent(v.id,'view');v.vc=(v.vc||0)+1;v.watch=kfmt(v.vc);document.querySelectorAll('[data-vid="'+String(v.id).replace(/"/g,'')+'"] .card-foot .badge').forEach(b=>b.textContent=watchLbl(v));if(v.videoUrl)setPresence('modal',v.id)}if(v)mediaModal(v.title,v.videoUrl,'This video is not available yet.',v.id)}
 function openLive(id){const l=live.find(x=>String(x.id)===String(id));if(l){recordEvent(l.id,'view');if(l.streamUrl)setPresence('modal',l.id)}if(l)mediaModal(l.title||l.name,l.streamUrl,'This stream has not started yet. Check back at service time.',l.id)}
-function hideModalDom(){setPresence('modal',null);$('modalBackdrop').style.display='none';const v=$('modalContent').querySelector('video');if(v)v.pause();$('modalContent').innerHTML='';modalSub=false}
+function hideModalDom(){setPresence('modal',null);$('modalBackdrop').style.display='none';$('modalBackdrop').classList.remove('fullpg');clearInterval(window.chatTimer);const v=$('modalContent').querySelector('video');if(v)v.pause();$('modalContent').innerHTML='';modalSub=false}
+function showFull(html){showModal(html);$('modalBackdrop').classList.add('fullpg')}
 function closeModal(){const open=$('modalBackdrop').style.display==='flex',k=modalSub?2:1;hideModalDom();if(open)ovlPop(k)}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeModal()});
 
@@ -2102,6 +2129,7 @@ function updateAcctBtn(){
 async function loadReplies(){
  if(!user){replies={unread:0,items:[]};notes={unread:0,items:[]};supUn=0;updateAcctBtn();return}
  try{const r=await api.get('/replies');replies=r&&Array.isArray(r.items)?r:{unread:0,items:[]}}catch(_){}
+ try{await loadChats()}catch(_){}
  try{const n=await api.get('/notifications');notes=n&&Array.isArray(n.items)?n:{unread:0,items:[]}}catch(_){}
  try{const l=await api.get('/support');supUn=(Array.isArray(l)?l:[]).filter(m=>m.admin_reply&&!m.creator_read_at).length}catch(_){}
  updateAcctBtn();
@@ -2155,9 +2183,9 @@ function openHub(view,noload){
  const isCreator=!!user&&(!user.listener||!!creator);
  if(view==='hub'){
   const tile=(go,ic,t,sub,n)=>`<button type="button" class="hub-tile${n>0?' new':''}" onclick="${go}">${hbBadge(n)}${ic}<b>${t}</b><small>${sub}</small></button>`;
-  showModal(`<div class="acct-panel" id="hubRoot"><div class="hub-top">${av(url,nm,'lg')}<div class="hub-who"><strong>${e(nm)}</strong><span>${who}</span></div></div><div class="hub-grid">`
+  showFull(`<div class="acct-panel" id="hubRoot"><div class="hub-top">${av(url,nm,'lg')}<div class="hub-who"><strong>${e(nm)}</strong><span>${who}</span></div></div><div class="hub-grid">`
    +tile("openHub('notices')",HI.bell,'Notices','News and messages from ShalomStream',notes.unread)
-   +tile("openHub('messages')",HI.chat,'Replies',isCreator?'Replies to your comments':'Creators who replied to you',replies.unread)
+   +tile("openHub('messages')",HI.chat,'Replies','Chat with creators and listeners',replies.unread)
    +tile("openHub('activity')",HI.music,'My activity','Played, liked, watched, commented',0)
    +tile("openHub('profile')",HI.user,'My profile','Photo, name, password, theme',0)
    +(isCreator?(creator&&creator.id?tile("openCreator('"+e(creator.id)+"')",HI.studio,'My public page','What listeners see of your work',0):'')+tile("openSupport()",HI.help,'Contact admin','Questions, complaints, appeals',supUn):'')
@@ -2166,23 +2194,53 @@ function openHub(view,noload){
   return;
  }
  if(view==='notices'){
-  showModal(`<div class="acct-panel">${hubBar('Notices')}<div id="acctNotes" class="acct-chat"><p class="au-sub">Loading…</p></div></div>`);
+  showFull(`<div class="acct-panel">${hubBar('Notices')}<div id="acctNotes" class="acct-chat"><p class="au-sub">Loading…</p></div></div>`);
   loadReplies();return;
  }
  if(view==='messages'){
   acctTab='replies';
-  showModal(`<div class="acct-panel">${hubBar('Replies')}<div id="acctBody" class="acct-chat"></div></div>`);
+  showFull(`<div class="acct-panel">${hubBar('Replies')}<div id="acctBody" class="acct-chat"></div></div>`);
   paintAcct();loadReplies();return;
  }
  if(view==='profile'){
   acctTab='account';
-  showModal(`<div class="acct-panel"><div class="hub-bar"><h2>My profile</h2></div><div id="acctBody"></div></div>`);
+  showFull(`<div class="acct-panel"><div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account">&#8592;</button><h2>My profile</h2></div><div id="acctBody"></div></div>`);
   paintAcct();return;
  }
  if(view==='activity'){
-  showModal(`<div class="acct-panel">${hubBar('My activity')}<div id="actHost"><p class="au-sub">Loading…</p></div></div>`);
+  showFull(`<div class="acct-panel">${hubBar('My activity')}<div id="actHost"><p class="au-sub">Loading…</p></div></div>`);
   api.get('/me/activity').then(d=>{actD=d||{};paintActivity()}).catch(()=>{const h=$('actHost');if(h)h.innerHTML='<p class="au-sub">Could not load your activity. Try again.</p>'});
  }
+}
+
+/* ============ CHAT (creator <-> listener) ============ */
+let chats={unread:0,items:[]},chatCur=null,chatN=-1;
+async function loadChats(){
+ if(!user){chats={unread:0,items:[]};return}
+ try{const r=await api.get('/chats');if(r&&Array.isArray(r.items)){chats=r;replies.unread=r.unread||0}}catch(_){}
+}
+function openChat(i){
+ const t=(chats.items||[])[i];if(!t)return;
+ chatCur={role:t.role,other:t.other,name:t.name,avatar:t.avatar};chatN=-1;acctView='chat';
+ showFull(`<div class="acct-panel chat-pg"><div class="hub-bar"><button type="button" class="hub-back" onclick="chatClose()" aria-label="Back to chats">&#8592;</button>${av(t.avatar,t.name,'')}<h2 style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e(t.name)}</h2></div><div id="chatMsgs" class="chat-msgs"><p class="au-sub">Loading\u2026</p></div><form id="chatForm" class="chat-form"><textarea id="chatIn" rows="1" maxlength="500" placeholder="Type a message"></textarea><button class="gold-btn" type="submit">Send</button></form></div>`);
+ const f=$('chatForm'),ta=$('chatIn');
+ ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,110)+'px'});
+ f.addEventListener('submit',async ev=>{ev.preventDefault();const body=ta.value.trim();if(!body)return;ta.value='';ta.style.height='auto';
+  try{await api.post('/chat/send',{role:chatCur.role,other:chatCur.other,body});await loadChat(true)}catch(er){ta.value=body;toast((er&&er.message)||'Could not send')}});
+ loadChat(true);clearInterval(window.chatTimer);
+ window.chatTimer=setInterval(()=>{if(!$('chatMsgs')){clearInterval(window.chatTimer);return}if(!document.hidden)loadChat(false)},4000);
+}
+function chatClose(){clearInterval(window.chatTimer);chatCur=null;openHub('messages')}
+async function loadChat(force){
+ if(!chatCur)return;const c=chatCur;let L;
+ try{L=await api.get('/chat?role='+c.role+'&other='+encodeURIComponent(c.other))}catch(_){return}
+ const host=$('chatMsgs');if(!host||chatCur!==c||!Array.isArray(L))return;
+ if(!force&&L.length===chatN)return;
+ const first=chatN<0;chatN=L.length;
+ const near=host.scrollHeight-host.scrollTop-host.clientHeight<120;
+ host.innerHTML=L.length?L.map(m=>(m.ctx?`<div class="cm-ctx">On <b>${e(m.ctx)}</b></div>`:'')+`<div class="cm ${m.from==='me'?'me':'them'}">${e(m.body)}<small>${ago(m.at)}</small></div>`).join(''):'<p class="au-sub">No messages yet.</p>';
+ if(first||force||near)host.scrollTop=host.scrollHeight;
+ loadReplies();
 }
 function actPlay(id){const s=(typeof songs!=='undefined'?songs:[]).find(x=>String(x.id)===String(id));if(s){closeModal();playFrom(songs,id)}else toast('This song is not available right now')}
 function actWatch(id){const v=(typeof videos!=='undefined'?videos:[]).find(x=>String(x.id)===String(id));if(v)openVideo(id);else toast('This item is not available right now')}
@@ -2211,9 +2269,8 @@ function setThemeMode(t){if(curTheme()!==t)toggleTheme();paintThemeSeg()}
 function paintAcct(){
  const host=$('acctBody');if(!host)return;
  if(acctTab==='replies'){
-  const L=replies.items||[];
-  host.innerHTML=L.length?L.map(r=>`<div class="chat-grp${r.read_at?'':' new'}"><div class="chat-ctx"><span class="chat-rt">Replied to</span><b class="chat-title">${e(r.content_title)}</b><small class="chat-time">${ago(r.created_at)}</small></div><div class="chat-me"><span>${e(r.comment_body)}</span></div><div class="chat-cr">${av(r.creator_avatar,r.creator_name,'')}<div class="chat-bub"><strong>${e(r.creator_name)}${r.read_at?'':'<i class="chat-new">New</i>'}</strong><span>${e(r.body)}</span></div></div></div>`).join(''):'<div class="chat-empty"><div class="chat-empty-ic">\u{1F4AC}</div><strong>No messages yet</strong><p>When a creator replies to your comment, their reply will show up here.</p></div>';
-  if(replies.unread>0){api.post('/replies/read').then(()=>{replies.unread=0;updateAcctBtn()}).catch(()=>{})}
+  const L=chats.items||[];
+  host.innerHTML=L.length?L.map((t,i)=>`<button type="button" class="hub-row nf-row${t.unread>0?' new':''}" onclick="openChat(${i})">${av(t.avatar,t.name,'')}<span class="hub-rt"><b>${e(t.name)}${t.unread>0?`<i class="chat-new">${t.unread>9?'9+':t.unread}</i>`:''}</b><small>${e(t.last||'')} \u00b7 ${ago(t.at)}</small></span></button>`).join(''):'<div class="chat-empty"><div class="chat-empty-ic">\u{1F4AC}</div><strong>No chats yet</strong><p>When a creator replies to your comment, the chat opens here and you can talk back.</p></div>';
   return;
  }
   host.innerHTML=`<div class="acct-theme"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme"><button type="button" class="seg-btn" data-th="light" onclick="setThemeMode('light')">Day</button><button type="button" class="seg-btn" data-th="dark" onclick="setThemeMode('dark')">Night</button></div></div><form id="acctForm" novalidate class="acct-sec"><div class="field pf-field"><label class="pf-av2" title="Change profile photo"><span id="acctPrev">${av(user.avatar,user.name,'xl')}</span><span class="pf-cam"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden></label><p class="pf-hint">Tap the photo to change it</p><button type="button" class="pf-crop" id="acctCropBtn" hidden>Crop photo</button></div>
@@ -2408,7 +2465,7 @@ function renderProfile(){
  const list=(L,none)=>L.length?`<div class="row-list">${L.map(row).join('')}</div>`:`<div class="empty">${none}</div>`;
  const body=profTab==='music'?list(S,'No songs yet.'):profTab==='albums'?(Object.keys(alb).length?Object.entries(alb).map(([k,L])=>`<div class="c-card"><div class="c-card-head"><h3>${e(k)}</h3><span class="badge" style="margin:0">${L.length} song${L.length>1?'s':''}</span></div>${list(L)}</div>`).join(''):'<div class="empty">No albums or playlists yet.</div>'):list(items.filter(x=>x.kind!=='song'),'No messages or videos yet.');
  $('profileRoot').innerHTML=`
- <div class="prof"><button class="prof-more" id="profMoreBtn" aria-label="More options" aria-haspopup="true" onclick="profMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="prof-menu" id="profMenu" role="menu">${mine?`<button role="menuitem" onclick="profMenu();editProfile()">Edit profile</button>`:`<button role="menuitem" onclick="profMenu();profFollow()">${fol?'Unfollow':'Follow'}</button>`}<button role="menuitem" onclick="profMenu();shareCreator()">Share profile</button><button role="menuitem" onclick="profMenu();profCopy()">Copy profile link</button><button role="menuitem" onclick="profMenu();openSupport()">${mine?'Help and support':'Report or get help'}</button></div>${av(p.avatar_url,p.name,'xl')}<div class="prof-main"><h2>${e(p.name)}</h2><p class="prof-sub">${e(kind)}${p.location?', '+e(p.location):''}${p.verified?vBadge(vColor(p.id),28):''}</p>
+ <div class="prof"><button class="prof-more" id="profMoreBtn" aria-label="More options" aria-haspopup="true" onclick="profMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="prof-menu" id="profMenu" role="menu">${mine?`<button role="menuitem" onclick="profMenu();editProfile()">Edit profile</button>`:`<button role="menuitem" onclick="profMenu();profFollow()">${fol?'Unfollow':'Follow'}</button>`}<button role="menuitem" onclick="profMenu();shareCreator()">Share profile</button><button role="menuitem" onclick="profMenu();profCopy()">Copy profile link</button><button role="menuitem" onclick="profMenu();openSupport()">${mine?'Help and support':'Report or get help'}</button></div>${av(p.avatar_url,p.name,'xl')}<div class="prof-main"><h2>${e(p.name)}${p.verified?'<span class="prof-vb">'+vBadge(vColor(p.id),28)+'</span>':''}</h2><p class="prof-sub">${e(kind)}${p.location?', '+e(p.location):''}</p>
  <div class="prof-stats"><span class="ps ps-fol"><b id="profFol">${fmtN(Number(p.followers)||0)}</b> followers</span><span class="ps ps-pl"><b>${fmtN(Number(p.plays)||0)}</b> plays</span><span class="ps ps-so"><b>${S.length}</b> songs</span><span class="ps ps-vi"><b>${items.filter(x=>x.kind!=='song').length}</b> videos</span></div>
  ${p.description?`<p class="prof-about">${e(p.description)}</p>`:''}
  <div class="btn-row">${mine?`<button class="outline-btn" onclick="editProfile()">Edit profile</button>`:`<button class="gold-btn follow-main${fol?' on':''}" id="profFollow" onclick="profFollow()">${fol?'Following':'Follow'}</button>`}<button class="outline-btn" onclick="shareCreator()">Share</button></div></div></div>
@@ -3046,7 +3103,7 @@ function ssBellOpen(){
  (notes.items||[]).forEach(function(n){L.push({t:new Date(n.created_at).getTime(),nw:!n.read_at,
   html:'<span class="av" style="color:var(--gold)">'+HI.bell+'</span><span class="hub-rt"><b>'+e(n.title)+'</b><small>'+e(n.body)+' \u00b7 '+ago(n.created_at)+'</small></span>',go:"openHub('notices')"})});
  L.sort(function(a,b){return b.t-a.t});
- showModal('<div class="acct-panel"><div class="hub-bar"><h2>Notifications</h2></div>'+ssPushBox()+'<div class="nf-list">'+(L.length?L.map(function(x){return '<button type="button" class="hub-row nf-row'+(x.nw?' new':'')+'" onclick="'+x.go+'">'+x.html+'</button>'}).join(''):'<p class="au-sub">Nothing new yet. New songs from creators you follow, replies to your comments and messages from ShalomStream will show here.</p>')+'</div></div>');
+ showFull('<div class="acct-panel"><div class="hub-bar"><h2>Notifications</h2></div>'+ssPushBox()+'<div class="nf-list">'+(L.length?L.map(function(x){return '<button type="button" class="hub-row nf-row'+(x.nw?' new':'')+'" onclick="'+x.go+'">'+x.html+'</button>'}).join(''):'<p class="au-sub">Nothing new yet. New songs from creators you follow, replies to your comments and messages from ShalomStream will show here.</p>')+'</div></div>');
  try{localStorage.setItem(SEEN_KEY,String(Date.now()))}catch(_){}
  if(notes.unread>0)api.post('/notifications/read').then(function(){notes.unread=0;updateAcctBtn();ssBell()}).catch(function(){});
  if(replies.unread>0)api.post('/replies/read').then(function(){replies.unread=0;updateAcctBtn();ssBell()}).catch(function(){});
@@ -3084,7 +3141,7 @@ async function ssPushEnable(){
  var ok=await ssPushSync(true);
  toast(ok?'Phone alerts are on':'Could not turn on alerts. Check your connection and try again.');
  ssPushPaint();
- if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('Shalom Stream',{body:'Phone alerts are on. You will hear from us here.',icon:'./icon-192.png',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
+ if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('ShalomStream',{body:'Phone alerts are on. You will hear from us here.',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
 }
 function ssPushPaint(){var h=document.getElementById('ssPushBox');if(h)h.outerHTML=ssPushBox()}
 function ssPushBox(){

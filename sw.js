@@ -1,5 +1,5 @@
 /* Shalom Stream service worker: installable app + offline shell + push notifications */
-const CACHE = 'shalomstream-v2';
+const CACHE = 'shalomstream-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -40,10 +40,9 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { body: e.data.text() }; } catch (__) {} }
-  const title = d.title || 'Shalom Stream';
+  const title = d.title || 'ShalomStream';
   const opts = {
     body: d.body || '',
-    icon: d.icon || './icon-192.png',        /* app logo shown on the notification */
     badge: d.badge || './badge-96.png',      /* small white logo in the status bar */
     tag: d.tag || 'shalomstream',
     renotify: true,
