@@ -1610,10 +1610,10 @@ const SSWORD=Array.from('ShalomStream').map((c,i)=>`<span class="ss-l${i>=6?' g'
 /* "NEW" badge: green oval with a zigzag edge, shown for 15 days after a song is uploaded, then it disappears on its own */
 const NEW_DAYS=15;
 const isFreshSong=x=>{const t=x&&x.createdAt?new Date(x.createdAt).getTime():NaN;return !isNaN(t)&&Date.now()-t<NEW_DAYS*864e5&&t<=Date.now()+864e5};
-const NEWB=txt=>{const N=48,cx=28,cy=14,pts=[];for(let i=0;i<N;i++){const a=i/N*2*Math.PI,k=i%2?0.9:1;pts.push((cx+Math.cos(a)*27.2*k).toFixed(1)+','+(cy+Math.sin(a)*13.2*k).toFixed(1))}
- return '<svg viewBox="0 0 56 28" aria-hidden="true"><polygon points="'+pts.join(' ')+'" fill="#16a34a" stroke="#0e7a36" stroke-width=".9" stroke-linejoin="round"/><text x="28" y="18.3" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="900" letter-spacing=".4" fill="'+txt+'"'+(txt==='#fff'?'':' stroke="#fff" stroke-width=".7" paint-order="stroke"')+'>NEW</text></svg>'};
-const NEWB_RED=NEWB('#e11d1d'),NEWB_WHITE=NEWB('#fff');
-/* days 1 to 7: red text; days 8 to 15: white text; after 15 days: no badge */
+const NEWB=(txt,sk)=>{const N=48,cx=28,cy=14,pts=[];for(let i=0;i<N;i++){const a=i/N*2*Math.PI,k=i%2?0.9:1;pts.push((cx+Math.cos(a)*27.2*k).toFixed(1)+','+(cy+Math.sin(a)*13.2*k).toFixed(1))}
+ return '<svg viewBox="0 0 56 28" aria-hidden="true"><polygon points="'+pts.join(' ')+'" fill="#16a34a" stroke="#0e7a36" stroke-width=".9" stroke-linejoin="round"/><text x="28" y="18.3" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="900" letter-spacing=".4" fill="'+txt+'"'+(txt==='#fff'?'':' stroke="'+(sk||'#fff')+'" stroke-width=".9" paint-order="stroke"')+'>NEW</text></svg>'};
+const NEWB_RED=NEWB('#ffe066','#0b5a2a'),NEWB_WHITE=NEWB('#fff');
+/* days 1 to 7: gold text; days 8 to 15: white text; after 15 days: no badge */
 const newBadge=s=>isFreshSong(s)?'<span class="new-badge" title="New">'+(Date.now()-new Date(s.createdAt).getTime()<7*864e5?NEWB_RED:NEWB_WHITE)+'</span>':''
 const songCard=(s,i)=>`<div class="card song-card" data-sid="${e(s.id)}" data-cid="${e(s.creatorId||'')}" data-by="${e(s.artist)}"><div class="cover">${songArt(s)}${newBadge(s)}<span class="ss-live" aria-hidden="true"><span class="ss-word">${SSWORD}</span><span class="ss-eq"><i></i><i></i><i></i><i></i></span></span></div><div class="card-body"><div class="card-title"><a href="#" class="lnk song-title" title="${e(s.title)}" onclick="event.stopPropagation();songInfo('${e(s.id)}');return false">${e(s.title)}</a></div><div class="card-meta">${s.description?e(s.description):'ShalomStream'}</div><div class="card-foot"><div class="badge">${e(s.plays)} plays</div><button type="button" class="card-more" aria-label="More options for ${e(s.title)}" aria-haspopup="true" onclick="event.stopPropagation();songMore('${e(s.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div></div></div>`;
 /* New Releases row: no side buttons. One tap plays; a tap on a cut-off name shows it in full first. */
@@ -1623,7 +1623,8 @@ function tapTrack(ev,c){
  if(tx){if(tx.classList.contains('open')){tx.classList.remove('open');return}if(tx.scrollWidth>tx.clientWidth+1){tx.classList.add('open');return}}
  playSong(c.dataset.sid);
 }
-const track=(s,i)=>`<div class="track" data-sid="${e(s.id)}"><div class="track-no">${i+1}</div><div class="track-art${okThumb(s.thumbnailUrl)?' has-thumb':''}" data-mus="1"${thumbStyle(s.thumbnailUrl)}>${songCover(s.thumbnailUrl,s.id||s.title,'sm')}${newBadge(s)}</div><div class="track-info"><strong class="tx" title="${e(s.title)}" onclick="this.classList.toggle('open')">${e(s.title)}</strong><span class="tx" title="${e(s.artist)}" onclick="this.classList.toggle('open')">${e(s.artist)}</span></div><div class="track-stat">${e(s.plays)}</div><button class="add-mini" aria-label="Add ${e(s.title)} to a playlist" title="Add to playlist" onclick="plAdd('${e(s.id)}')">${ic(PLUS,18,2)}</button><button class="play-mini" aria-label="Play ${e(s.title)}" onclick="playSong('${e(s.id)}')">${I.play}</button></div>`;
+const listPic=s=>okThumb(CAV.get(String(s.creatorId))||'')||s.thumbnailUrl;
+const track=(s,i)=>`<div class="track" data-sid="${e(s.id)}"><div class="track-no">${i+1}</div><div class="track-art${okThumb(listPic(s))?' has-thumb':''}" data-mus="1"${thumbStyle(listPic(s))}>${songCover(listPic(s),s.id||s.title,'sm')}${newBadge(s)}</div><div class="track-info"><strong class="tx" title="${e(s.title)}" onclick="this.classList.toggle('open')">${e(s.title)}</strong><span class="tx" title="${e(s.artist)}" onclick="this.classList.toggle('open')">${e(s.artist)}</span></div><div class="track-stat">${e(s.plays)}</div><button class="add-mini" aria-label="Add ${e(s.title)} to a playlist" title="Add to playlist" onclick="plAdd('${e(s.id)}')">${ic(PLUS,18,2)}</button><button class="play-mini" aria-label="Play ${e(s.title)}" onclick="playSong('${e(s.id)}')">${I.play}</button></div>`;
 const artistCard=(a,i)=>`<div class="card artist-card" onclick="openCreator('${e(a.id)}')"><div class="cover c${(i+1)%6}">${a.top?'<span class="top-tag">Top</span>':''}<div class="avatar"${okThumb(a.avatar)?` style="background:url('${okThumb(a.avatar)}') center/cover;color:transparent"`:''}>${okThumb(a.avatar)?'':e(a.name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</div></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(a.name)}</span></div><div class="card-meta">${e(a.meta)}</div><div class="card-foot"><span class="badge">${e(a.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(a.name)}" aria-haspopup="true" onclick="event.stopPropagation();creatorMore('${e(a.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(a.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(a.id)}',this)">${following.has(String(a.id))?'Following':'Follow'}</button></div></div>`;
 const churchCard=(c,i)=>c.creatorId?`<div class="card church-card" onclick="openCreator('${e(c.id)}')"><div class="cover c${(i+3)%6}"${okThumb(c.avatar)?` style="background:url('${okThumb(c.avatar)}') center/cover"`:''}>${okThumb(c.avatar)?'':`<span class="church-icon">${I.church}</span>`}</div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><div class="card-foot"><span class="badge">${e(c.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(c.name)}" aria-haspopup="true" onclick="event.stopPropagation();churchMore('${e(c.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(c.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(c.id)}',this)">${following.has(String(c.id))?'Following':'Follow'}</button></div></div>`:`<div class="card church-card"><div class="cover c${(i+3)%6}"><span class="church-icon">${I.church}</span></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><span class="badge">Official profile</span></div></div>`;
 /* Churches = church creator accounts + churches registered on the old list (no duplicates). */
@@ -1744,11 +1745,15 @@ let mixSeed=Math.random().toString(36).slice(2),curTop=null;
 let avoidTop=(function(){try{return localStorage.getItem('ss_lasttop')}catch(_){return null}})();
 function dailyMix(list){
  if(list.length<2)return list;
- const cut=Date.now()-7*864e5,isNew=x=>x.createdAt&&new Date(x.createdAt).getTime()>=cut,r=x=>hashStr(String(x.id)+':'+mixSeed);
- const nw=list.filter(isNew).sort((a,b)=>r(a)-r(b)),old=list.filter(x=>!isNew(x)).sort((a,b)=>r(a)-r(b)),out=[];
+ const now=Date.now(),PIN=3*864e5,ts=x=>{const t=x.createdAt?new Date(x.createdAt).getTime():NaN;return isNaN(t)?0:t};
+ /* songs uploaded in the last 3 days stay pinned at the top (newest first) and are never reshuffled */
+ const pin=list.filter(x=>ts(x)&&now-ts(x)<PIN&&ts(x)<=now+864e5).sort((a,b)=>ts(b)-ts(a)),rest=list.filter(x=>pin.indexOf(x)<0);
+ const cut=now-7*864e5,isNew=x=>ts(x)>=cut,r=x=>hashStr(String(x.id)+':'+mixSeed);
+ const nw=rest.filter(isNew).sort((a,b)=>r(a)-r(b)),old=rest.filter(x=>!isNew(x)).sort((a,b)=>r(a)-r(b)),mix=[];
  let useNew=hashStr(mixSeed)%2===0;
- while(nw.length||old.length){const src=(useNew&&nw.length)||!old.length?nw:old;out.push(src.shift());useNew=!useNew}
- if(avoidTop!==null&&String(out[0].id)===String(avoidTop))out.push(out.shift());
+ while(nw.length||old.length){const src=(useNew&&nw.length)||!old.length?nw:old;mix.push(src.shift());useNew=!useNew}
+ if(!pin.length&&avoidTop!==null&&mix.length&&String(mix[0].id)===String(avoidTop))mix.push(mix.shift());
+ const out=pin.concat(mix);
  curTop=out[0].id;try{localStorage.setItem('ss_lasttop',String(curTop))}catch(_){}
  return out;
 }
@@ -1997,9 +2002,11 @@ function setNowArt(){
  if(isSong&&t&&genThumb(t))t='';
  /* the owner's profile picture comes first, so the player shows who the song belongs to */
  const own=cur.creatorId?okThumb(CAV.get(String(cur.creatorId))||((artists.find(a=>String(a.id)===String(cur.creatorId))||{}).avatar)||''):'';
- if(own)t=own;
- const fill=(el,cls)=>{el.style.background=t?`url('${t}') center/cover`:'';el.innerHTML=t?'':(isSong?musicArt(seed,cls):brandArt(seed,cls))};
- fill($('nowArt'),'sm');fill($('npArt'),'');
+ const up=t;/* the picture the creator uploaded with the song */
+ const fill=(el,cls,u)=>{el.style.background=u?`url('${u}') center/cover`:'';el.innerHTML=u?'':(isSong?musicArt(seed,cls):brandArt(seed,cls))};
+ /* small player bar = profile picture; opened player = the uploaded picture (profile picture if none) */
+ fill($('nowArt'),'sm',own||up);fill($('npArt'),'',up||own);
+ t=up||own;
  $('npTitle').textContent=cur.title||'';$('npArtist').textContent=cur.artist||cur.speaker||'';
  try{if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:cur.title||'',artist:cur.artist||cur.speaker||'',album:'Shalom Stream',artwork:t?[{src:t,sizes:'512x512',type:'image/jpeg'}]:[{src:LOGO_URL,sizes:'192x192',type:'image/png'}]})}catch(_){}
  if($('npSheet').classList.contains('open'))npSocial();
