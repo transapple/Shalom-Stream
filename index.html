@@ -2327,10 +2327,10 @@ function openHub(view,noload){
  if(view==='hub'){
   const tile=(go,ic,t,sub,n)=>`<button type="button" class="hub-tile${n>0?' new':''}" onclick="${go}">${hbBadge(n)}${ic}<span class="hub-tt"><b>${t}</b><small>${sub}</small></span></button>`;
   showFull(`<div class="acct-panel" id="hubRoot"><div class="hub-top">${av(url,nm,'lg')}<div class="hub-who"><strong>${e(nm)}</strong><span>${who}</span></div></div><div class="hub-grid">`
-   +tile("openHub('notices')",HI.bell,'Notices','News and messages from ShalomStream',notes.unread)
-   +tile("openHub('messages')",HI.chat,'Chats','Chat with creators and listeners',replies.unread)
-   +tile("openHub('activity')",HI.music,'My activity','Played, liked, watched, commented',0)
    +tile("openHub('profile')",HI.user,'My profile','Photo, name and password',0)
+   +tile("openHub('messages')",HI.chat,'Chats','Chat with creators and listeners',replies.unread)
+   +tile("openHub('notices')",HI.bell,'Notices','News and messages from ShalomStream',notes.unread)
+   +tile("openHub('activity')",HI.music,'My activity','Played, liked, watched, commented',0)
    +(String(user.username||'').toLowerCase()==='david'?tile("openAdminPanel()",HI.studio,'Admin panel','Open the ShalomStream admin panel',0):'')
    +(isCreator?(creator&&creator.id?tile("openCreator('"+e(creator.id)+"')",HI.studio,'My public page','What listeners see of your work',0):'')+tile("openSupport()",HI.help,'Contact admin','Questions, complaints, appeals',supUn):'')
    +`</div><div class="acct-foot"></div></div>`);
@@ -3670,5 +3670,22 @@ var SHARE_IC='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
  apply();
 })();
 </script>
+
+<style id="uiTweaks7">
+/* account hub header: centred, big picture, name + username sized like the creator profile */
+.hub-top{flex-direction:column;align-items:center;text-align:center;gap:12px;margin:6px 0 20px;padding-right:0}
+.hub-top .av.lg{width:140px;height:140px;font-size:46px;border:2px solid var(--gold)}
+.hub-who{flex:none;width:100%;min-width:0}
+.hub-who strong{font-family:var(--display);font-weight:500;font-size:29px;line-height:1.1}
+.hub-who span{margin-top:6px;font-size:16px}
+/* every full-page area (hub, notices, chats, activity, profile, settings): dimmed, not white */
+:root{--pg-bg:#e3e7ee}
+:root[data-theme="dark"]{--pg-bg:#161c26}
+#modalBackdrop.fullpg,#modalBackdrop.fullpg .modal{background:var(--pg-bg)}
+#modalBackdrop.fullpg .hub-tile,#modalBackdrop.fullpg .hub-back,#modalBackdrop.fullpg .hub-chip:not(.on){background:var(--surface)}
+:root[data-theme="dark"] #modalBackdrop.fullpg .hub-tile,:root[data-theme="dark"] #modalBackdrop.fullpg .hub-back,:root[data-theme="dark"] #modalBackdrop.fullpg .hub-chip:not(.on){background:var(--surface2)}
+#modalBackdrop.fullpg .set-sec{border-bottom-color:var(--line2)}
+#modalBackdrop.fullpg .set-sw.on{box-shadow:0 0 0 2px var(--pg-bg) inset}
+</style>
 </body>
 </html>
