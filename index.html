@@ -1206,7 +1206,7 @@ function setPresence(slot,id){
 function recordEvent(id,ev){if(sb&&id)sb.rpc('record_event',{p_content:String(id),p_event:ev}).then(()=>{},()=>{})}
 
 /* Same paths the page has always used, now answered by Supabase. */
-async function route(method,path,body){
+async function routeNet(method,path,body){
  if(!sb)throw apiError('Cannot reach the server. Check your connection.');
  const[p,qs]=path.split('?'),q=new URLSearchParams(qs||'');
  if(method==='GET'){
@@ -1338,6 +1338,30 @@ async function route(method,path,body){
  }
  throw apiError('Not found.',404);
 }
+/* ===== OFFLINE SUPPORT: remember what was last loaded, use it when there is no internet ===== */
+const SS_CACHE_OK=/^\/(songs|artists|churches|messages|videos|charts|creator)(\?|$)/;
+const ssIsNet=err=>!navigator.onLine||/failed to fetch|networkerror|load failed|network request failed|cannot reach the server/i.test(String(err&&err.message||''));
+function ssCacheGet(path){try{const v=JSON.parse(localStorage.getItem('ss_c:'+path)||'null');return v&&v.d!==undefined?v:null}catch(_){return null}}
+function ssCachePut(path,d){
+ const k='ss_c:'+path,v=JSON.stringify({t:Date.now(),d:d});
+ try{localStorage.setItem(k,v)}catch(_){
+  try{Object.keys(localStorage).filter(x=>x.indexOf('ss_c:')===0&&x!==k).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,v)}catch(__){}
+ }
+}
+async function route(method,path,body){
+ const cacheable=method==='GET'&&SS_CACHE_OK.test(path);
+ if(cacheable&&!navigator.onLine){const c=ssCacheGet(path);if(c){window.__fromCache=true;return c.d}}
+ try{
+  const d=await routeNet(method,path,body);
+  if(cacheable&&d!=null)ssCachePut(path,d);
+  return d;
+ }catch(err){
+  if(method==='GET'&&path==='/live'&&ssIsNet(err))return [];
+  if(cacheable&&ssIsNet(err)){const c=ssCacheGet(path);if(c){window.__fromCache=true;return c.d}}
+  throw err;
+ }
+}
+
 const api={
  async req(method,path,body){try{return await route(method,path,body)}catch(err){throw explain(err)}},
  get:p=>api.req('GET',p),post:(p,b)=>api.req('POST',p,b),del:p=>api.req('DELETE',p)
@@ -1851,7 +1875,18 @@ function startSim(){stopSim();simTimer=setInterval(()=>{simT+=.25*PS.speed;if(si
 /* Songs and messages added from a link (YouTube, Facebook, Google Drive…) play on the watch screen, not in the audio player. */
 const isLinkMedia=u=>{if(!u)return false;const m=toEmbed(u);return !!(m&&m.type==='iframe')};
 function openLinkTrack(x){audio.pause();setPlaying(false);recordEvent(x.id,'play');mediaModal(x.title,x.audioUrl,'This link is not available.',x.id)}
+function ssIsSaved(x){return !!(x&&window.__offList&&window.__offList.some(function(r){return String(r.id)===String(x.id)&&r.blob}))}
+function ssPlayUrl(x){
+ if(x&&window.__offList){var r=window.__offList.find(function(o){return String(o.id)===String(x.id)&&o.blob});
+  if(r){if(!offUrls[r.id])offUrls[r.id]=URL.createObjectURL(r.blob);return offUrls[r.id]}}
+ return x.audioUrl;
+}
 function loadTrack(i){
+ if(!navigator.onLine&&queue[i]&&queue[i].audioUrl&&!ssIsSaved(queue[i])){
+  var tapped=window.__linkTap;
+  if(!tapped)for(var k=1;k<queue.length;k++){var j=(i+k)%queue.length;if(ssIsSaved(queue[j])){loadTrack(j);return}}
+  toast('No internet. Save songs offline to play them without data.');return;
+ }
  if(queue[i]&&isLinkMedia(queue[i].audioUrl)){
   if(!window.__linkTap)for(let k=1;k<queue.length;k++){const j=(i+k)%queue.length;if(!isLinkMedia(queue[j].audioUrl)){loadTrack(j);return}}
   window.__linkTap=false;openLinkTrack(queue[i]);return;
@@ -1859,7 +1894,7 @@ function loadTrack(i){
  pos=i;cur=queue[i];simT=0;stopSim();audio.pause();recordEvent(cur.id,'play');
  $('nowTitle').textContent=cur.title;$('nowArtist').textContent=cur.artist;setNowArt();
  $('player').classList.add('open');document.body.classList.add('has-player');markSaved();
- if(cur.audioUrl){if(fxOff)audio.removeAttribute('crossorigin');else audio.crossOrigin='anonymous';audio.src=cur.audioUrl;audio.volume=volume;audio.defaultPlaybackRate=PS.speed;audio.playbackRate=PS.speed;if(fx&&fx.ctx.state==='suspended')fx.ctx.resume().catch(()=>{});audio.play().catch(err=>{setPlaying(false);toast(err&&err.name==='NotAllowedError'?'Tap play to start.':'This track could not be played.')})}else startSim();
+ if(cur.audioUrl){if(fxOff)audio.removeAttribute('crossorigin');else audio.crossOrigin='anonymous';audio.src=ssPlayUrl(cur);audio.volume=volume;audio.defaultPlaybackRate=PS.speed;audio.playbackRate=PS.speed;if(fx&&fx.ctx.state==='suspended')fx.ctx.resume().catch(()=>{});audio.play().catch(err=>{setPlaying(false);toast(err&&err.name==='NotAllowedError'?'Tap play to start.':'This track could not be played.')})}else startSim();
  setPlaying(true);paint();
 }
 function playFrom(list,id){const i=list.findIndex(x=>String(x.id)===String(id));if(i<0)return;queue=list;window.__linkTap=true;loadTrack(i);window.__linkTap=false}
@@ -2027,7 +2062,7 @@ async function toggleSave(){
 }
 audio.addEventListener('timeupdate',paint);audio.addEventListener('loadedmetadata',paint);audio.addEventListener('ended',onEnded);
 audio.addEventListener('error',()=>{if(cur&&cur.audioUrl){
- if(audio.crossOrigin&&!fx&&!fxOff){fxOff=true;audio.removeAttribute('crossorigin');audio.src=cur.audioUrl;audio.play().catch(()=>{});syncSheet();return}
+ if(audio.crossOrigin&&!fx&&!fxOff){fxOff=true;audio.removeAttribute('crossorigin');audio.src=ssPlayUrl(cur);audio.play().catch(()=>{});syncSheet();return}
  setPlaying(false);toast('This track could not be loaded.')}});
 initSheet();$('seek').addEventListener('click',seekTo);$('vol').addEventListener('click',setVolume);
 
@@ -3169,10 +3204,22 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
 .crop-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.crop-btns button{height:46px}
 
 /* ---- offline page ---- */
-.off-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.off-row .av{width:48px;height:48px;border-radius:12px}
-.off-info{flex:1;min-width:0}.off-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.off-info small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.off-row .gold-btn,.off-row .outline-btn{height:40px;padding:0 14px;font-size:14px}
+html{overflow-x:hidden}
+body{max-width:100vw}
+#page-offline{max-width:100%;overflow-x:hidden}
+#page-offline .section{max-width:100%;box-sizing:border-box}
+#offlineList{display:block;width:100%;max-width:100%;min-width:0}
+.off-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;max-width:100%;min-width:0;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.off-row:active{background:var(--surface2)}
+.off-ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--surface2);border:1px solid var(--line2);color:var(--gold);display:grid;place-items:center}
+.off-info{flex:1 1 0;min-width:0}.off-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.off-info small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* keep every page inside the screen; leave room above the player and bottom nav */
+@media(max-width:1000px){
+ .layout,.main,.main>.page,.main>.page>.section{max-width:100%;min-width:0}
+ .main{overflow-x:hidden}
+ body.has-player .layout .main{padding-bottom:calc(76px + 16px)!important}
+ .footer{max-width:100%;box-sizing:border-box}
+}
 </style>
 <script>
 /* ===== notifications bell ===== */
@@ -3283,9 +3330,43 @@ async function renderOffline(){
  offIds=new Set(L.map(function(r){return String(r.id)}));window.__offList=L;
  var h=document.getElementById('offlineList');if(!h)return;
  h.innerHTML=L.length?L.map(function(r){var mb=(r.blob&&r.blob.size?(r.blob.size/1048576).toFixed(1)+' MB':'');
-  return '<div class="off-row">'+av(r.thumb,r.title,'sq')+'<div class="off-info"><strong>'+e(r.title)+'</strong><small>'+e(r.artist)+(mb?' \u00b7 '+mb:'')+'</small></div><button type="button" class="gold-btn" onclick="ssOffPlay(\''+e(r.id)+'\')">Play</button><button type="button" class="outline-btn" aria-label="Remove from offline" onclick="ssOffToggle(\''+e(r.id)+'\')">Remove</button></div>'}).join('')
+  return '<div class="off-row" data-oid="'+e(r.id)+'"><span class="off-ic">'+ic(NOTE,22,1.8)+'</span><div class="off-info"><strong>'+e(r.title)+'</strong><small>'+e(r.artist)+(mb?' \u00b7 '+mb:'')+'</small></div></div>'}).join('')
   :'<div class="empty">No offline songs yet. Tap the three dots on any song and choose Save offline.</div>';
 }
+
+function ssOffActions(id){
+ var r=(window.__offList||[]).find(function(x){return String(x.id)===String(id)});if(!r)return;
+ var q=String(r.id).replace(/'/g,"\\'");
+ showModal('<h2 class="ttl-below">'+e(r.title)+'</h2><p>'+e(r.artist)+'</p><div class="pl-list">'
+  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffPlay(\''+q+'\')"><span>Play</span></button>'
+  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffDownload(\''+q+'\')"><span>Download</span></button>'
+  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffShare(\''+q+'\')"><span>Share link</span></button>'
+  +(r.creatorId?'<button type="button" class="pl-opt" onclick="closeModal();openCreator(\''+String(r.creatorId).replace(/'/g,"\\'")+'\')"><span>View profile'+(r.artist?' \u00b7 '+e(r.artist):'')+'</span></button>':'')
+  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffToggle(\''+q+'\')"><span>Remove from offline</span></button>'
+  +'</div>');
+}
+function ssOffDownload(id){
+ var r=(window.__offList||[]).find(function(x){return String(x.id)===String(id)});if(!r||!r.blob){toast('Cannot download this song');return}
+ var ext=(r.blob.type||'').indexOf('mpeg')>-1?'mp3':((r.blob.type||'').split('/')[1]||'mp3').split(';')[0];
+ var n=String(r.title||'song').replace(/[\\/:*?"<>|]+/g,' ').trim()||'song';
+ var u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download=n+'.'+ext;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Downloading\u2026');
+}
+function ssOffShare(id){
+ var r=(window.__offList||[]).find(function(x){return String(x.id)===String(id)});if(!r)return;
+ try{shareLink(contentLink(id),(r.title||'Song')+' on ShalomStream',(r.title||'Song')+(r.artist?' \u00b7 '+r.artist:''))}catch(_){toast('Cannot share right now')}
+}
+(function(){
+ var t=null,fired=false,sx=0,sy=0,host=function(){return document.getElementById('offlineList')};
+ var row=function(n){return n&&n.closest?n.closest('.off-row[data-oid]'):null};
+ var clr=function(){clearTimeout(t);t=null};
+ document.addEventListener('pointerdown',function(ev){var c=row(ev.target);if(!c)return;fired=false;sx=ev.clientX;sy=ev.clientY;clr();
+  t=setTimeout(function(){fired=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}ssOffActions(c.dataset.oid)},500)});
+ document.addEventListener('pointermove',function(ev){if(t&&(Math.abs(ev.clientX-sx)>10||Math.abs(ev.clientY-sy)>10))clr()});
+ ['pointerup','pointercancel','pointerleave'].forEach(function(n){document.addEventListener(n,clr)});
+ document.addEventListener('contextmenu',function(ev){var c=row(ev.target);if(c){ev.preventDefault();if(!fired)ssOffActions(c.dataset.oid)}});
+ document.addEventListener('click',function(ev){var c=row(ev.target);if(!c)return;if(fired){fired=false;return}ssOffPlay(c.dataset.oid)});
+})();
 function ssOffPlay(id){
  var q=(window.__offList||[]).map(function(r){if(!offUrls[r.id])offUrls[r.id]=URL.createObjectURL(r.blob);
   return {id:r.id,title:r.title,artist:r.artist,creatorId:r.creatorId,thumbnailUrl:r.thumb,audioUrl:offUrls[r.id],plays:'',duration:0}});
@@ -3293,8 +3374,8 @@ function ssOffPlay(id){
 }
 (function(){
  var _sp=showPage;showPage=function(pg,fp){var r=_sp(pg,fp);if(pg==='offline')renderOffline();return r};
- renderOffline().then(function(){setTimeout(function(){if(!navigator.onLine&&offIds.size)showPage('offline')},900)});
- window.addEventListener('offline',function(){if(offIds.size)toast('You are offline. Your songs are in More, then Offline')});
+ renderOffline().then(function(){setTimeout(function(){if(!navigator.onLine&&offIds.size&&!ssCacheGet('/songs'))showPage('offline')},900)});
+ window.addEventListener('online',function(){if(window.__fromCache){window.__fromCache=false;try{loadAll()}catch(_){}}});
 })();
 
 /* ===== profile photo: optional crop ===== */
