@@ -202,6 +202,7 @@ svg{display:block;flex:none}
 .player{padding-right:60px}
 .player-close{position:absolute;top:50%;right:14px;transform:translateY(-50%);border:1px solid var(--line2)}
 .player-close:hover{background:var(--surface2)}
+.player-close{z-index:3;width:30px;height:30px;padding:0}
 .main{padding-bottom:48px}body.has-player .main{padding-bottom:120px}
 .toast{bottom:24px}body.has-player .toast{bottom:100px}
 .bar,.vol{cursor:pointer;position:relative;overflow:visible}
@@ -1074,6 +1075,7 @@ body.wv-open .modal-backdrop{z-index:1600}
     <div class="progress"><span id="curTime">0:00</span><div class="bar" id="seek"><i id="barFill"></i></div><span id="durTime">0:00</span></div>
   </div>
   <div class="right-player"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><div class="vol" id="vol"><i id="volFill"></i></div><button class="ctrl" id="saveBtn" onclick="toggleSave()" aria-label="Like and save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg></button></div>
+  <button type="button" class="ctrl player-close" id="closePlayer" aria-label="Close player" title="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <div class="np-sheet" id="npSheet" role="dialog" aria-modal="true" aria-label="Player controls">
@@ -3284,7 +3286,7 @@ async function ssPushEnable(){
  var ok=await ssPushSync(true);
  toast(ok?'Phone alerts are on':'Could not turn on alerts. Check your connection and try again.');
  ssPushPaint();
- if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('Shalom Stream',{body:'Phone alerts are on. You will hear from us here.',icon:'./notif-icon.png',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
+ if(ok)navigator.serviceWorker.ready.then(function(r){r.showNotification('ShalomStream',{body:'Phone alerts are on. You will hear from us here.',icon:'./notif-icon.png',badge:'./badge-96.png',tag:'ss-welcome'})}).catch(function(){});
 }
 function ssPushPaint(){var h=document.getElementById('ssPushBox');if(h)h.outerHTML=ssPushBox()}
 function ssPushBox(){
