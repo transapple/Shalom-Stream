@@ -923,7 +923,7 @@ body.wv-open .modal-backdrop{z-index:1600}
 <div class="app" id="app">
 <header class="topbar">
   <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="#" onclick="showPage('home')"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg></span><span class="wm"><i>Shalom</i><b>Stream</b></span></a>
+  <a class="brand" href="#" onclick="showPage('home')"><span class="brand-mark" id="brandMark" role="button" tabindex="0" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg></span><span class="wm"><i>Shalom</i><b>Stream</b></span></a>
   <div class="search"><span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="searchInput" placeholder="Search songs, artists, churches, sermons..." /><button type="button" class="icon-btn search-close" id="searchClose" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>
   <button type="button" class="icon-btn search-toggle" id="searchToggle" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
   <div class="top-actions">
@@ -1639,7 +1639,7 @@ function renderChurchContent(){
  const L=[['Songs from churches',songs.filter(mine),'cards',songCard],['Messages from churches',messages.filter(mine),'row-list',messageCard],['Videos from churches',videos.filter(mine),'cards',videoCard],['Live from churches',live.filter(mine),'cards',liveCard]];
  $('churchContent').innerHTML=L.filter(x=>x[1].length).map(x=>`<div class="s-sec"><h3>${x[0]}<small>${x[1].length}</small></h3><div class="${x[2]}">${x[1].slice(0,24).map(x[3]).join('')}</div></div>`).join('');
 }
-const messageCard=m=>`<div class="message"><div class="msg-cover${okThumb(m.thumbnailUrl)?' has-thumb':''}"${thumbStyle(m.thumbnailUrl)} onclick="playMessage('${e(m.id)}')">${coverInner(m.thumbnailUrl,m.id||m.title)}</div><h3>${e(m.title)}</h3><p>${e(m.speaker)}, ${e(m.church)}<br>${e(m.length)}</p><button class="outline-btn" onclick="playMessage('${e(m.id)}')">${I.play} Listen</button> <button class="outline-btn" onclick="shareContent('${e(m.id)}')">Share link</button></div>`;
+const messageCard=m=>`<div class="message"><div class="msg-cover${okThumb(m.thumbnailUrl)?' has-thumb':''}"${thumbStyle(m.thumbnailUrl)} onclick="playMessage('${e(m.id)}')">${coverInner(m.thumbnailUrl,m.id||m.title)}</div><h3>${e(m.title)}</h3><p>${e(m.speaker)}, ${e(m.church)}<br>${e(m.length)}</p><button class="outline-btn" onclick="playMessage('${e(m.id)}')">${I.play} Listen</button> <button class="outline-btn" onclick="shareContent('${e(m.id)}')">Share</button></div>`;
 const videoCard=v=>{const t=thumbOf(v.thumbnailUrl,v.videoUrl);return `<div class="card video-card" data-vid="${e(v.id)}"><div class="video${t?' has-thumb':''}"${t}${v.videoUrl?` data-prev="${e(v.videoUrl)}"`:''}>${t?'':brandArt(v.id||v.title,'video')}<button class="video-play" aria-label="Play ${e(v.title)}">${I.play}</button><span class="video-label">${e(v.title)}</span></div><div class="card-body"><div class="card-title"><a href="#" class="lnk song-title" title="${e(v.title)}" onclick="event.stopPropagation();videoInfo('${e(v.id)}');return false">${e(v.title)}</a></div><div class="card-meta"><span class="mq-in">${v.creatorId?`<a href="#" class="lnk" onclick="event.stopPropagation();openCreator('${e(v.creatorId)}');return false">${e(v.channel)}</a>`:e(v.channel)}</span></div><div class="card-foot"><div class="badge">${watchLbl(v)}</div><button type="button" class="card-more" aria-label="More options for ${e(v.title)}" aria-haspopup="true" onclick="event.stopPropagation();videoMore('${e(v.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div></div></div>`};
 const parseUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x:null}catch(_){return null}};
 const bareHost=x=>x.hostname.replace(/^(?:www|m|web|mbasic|music|business|touch)\./,'');
@@ -2157,7 +2157,7 @@ function wvShowBar(){
 function wvSheet(on){const sh=$('wvSheet');if(sh)sh.classList.toggle('open',!!on);if(on)wvShowBar()}
 function wvMenu(btn){
  if(!wvCtx)return;const c=wvCtx;
- openMiniMenu('wv',btn,`<button type="button" role="menuitem" onclick="closeSongMore();shareContent('${e(c.id)}')">Share link</button><button type="button" role="menuitem" onclick="closeSongMore();wvSheet(true)">Likes &amp; comments</button><button type="button" role="menuitem" onclick="closeSongMore();wvFull()">Full screen / rotate</button>${c.orig?`<button type="button" role="menuitem" onclick="closeSongMore();window.open('${e(c.orig.href)}','_blank','noopener')">Open original</button>`:''}${c.creatorId?`<button type="button" role="menuitem" onclick="closeSongMore();closeWatch();openCreator('${e(c.creatorId)}')">View profile</button>`:''}`);
+ openMiniMenu('wv',btn,`<button type="button" role="menuitem" onclick="closeSongMore();shareContent('${e(c.id)}')">Share</button><button type="button" role="menuitem" onclick="closeSongMore();wvSheet(true)">Likes &amp; comments</button><button type="button" role="menuitem" onclick="closeSongMore();wvFull()">Full screen / rotate</button>${c.orig?`<button type="button" role="menuitem" onclick="closeSongMore();window.open('${e(c.orig.href)}','_blank','noopener')">Open original</button>`:''}${c.creatorId?`<button type="button" role="menuitem" onclick="closeSongMore();closeWatch();openCreator('${e(c.creatorId)}')">View profile</button>`:''}`);
 }
 function wvFull(){
  const el=$('watchView');if(!el)return;
@@ -2315,7 +2315,7 @@ async function doLogout(){
  catch(err){toast((err&&err.message)||'Could not log out');if(b){b.disabled=false;b.textContent='Log out'}}
 }
 const HIC=(d)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const HI={bell:HIC('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'),chat:HIC('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>'),music:HIC('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),user:HIC('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),studio:HIC('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/>'),help:HIC('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>')};
+const HI={bell:HIC('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'),chat:HIC('<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12h5"/>'),music:HIC('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),user:HIC('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),studio:HIC('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4"/>'),help:HIC('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>')};
 const hbBadge=n=>n>0?`<i class="hb-badge">${n>9?'9+':n}</i>`:'';
 const hubBar=t=>`<div class="hub-bar"><button type="button" class="hub-back" onclick="openHub('hub')" aria-label="Back to my account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><h2>${t}</h2></div>`;
 function openAccount(tab){openHub(tab==='account'?'profile':tab==='replies'?'messages':'hub')}
@@ -2325,15 +2325,15 @@ function openHub(view,noload){
  const url=(creator&&creator.avatar_url)||myAvUrl||user.avatar||'',nm=(creator&&creator.name)||user.name,who=user.username?'@'+e(user.username):e(user.email||'');
  const isCreator=!!user&&(!user.listener||!!creator);
  if(view==='hub'){
-  const tile=(go,ic,t,sub,n)=>`<button type="button" class="hub-tile${n>0?' new':''}" onclick="${go}">${hbBadge(n)}${ic}<b>${t}</b><small>${sub}</small></button>`;
+  const tile=(go,ic,t,sub,n)=>`<button type="button" class="hub-tile${n>0?' new':''}" onclick="${go}">${hbBadge(n)}${ic}<span class="hub-tt"><b>${t}</b><small>${sub}</small></span></button>`;
   showFull(`<div class="acct-panel" id="hubRoot"><div class="hub-top">${av(url,nm,'lg')}<div class="hub-who"><strong>${e(nm)}</strong><span>${who}</span></div></div><div class="hub-grid">`
    +tile("openHub('notices')",HI.bell,'Notices','News and messages from ShalomStream',notes.unread)
-   +tile("openHub('messages')",HI.chat,'Replies','Chat with creators and listeners',replies.unread)
+   +tile("openHub('messages')",HI.chat,'Chats','Chat with creators and listeners',replies.unread)
    +tile("openHub('activity')",HI.music,'My activity','Played, liked, watched, commented',0)
-   +tile("openHub('profile')",HI.user,'My profile','Photo, name, password, theme',0)
+   +tile("openHub('profile')",HI.user,'My profile','Photo, name and password',0)
    +(String(user.username||'').toLowerCase()==='david'?tile("openAdminPanel()",HI.studio,'Admin panel','Open the ShalomStream admin panel',0):'')
    +(isCreator?(creator&&creator.id?tile("openCreator('"+e(creator.id)+"')",HI.studio,'My public page','What listeners see of your work',0):'')+tile("openSupport()",HI.help,'Contact admin','Questions, complaints, appeals',supUn):'')
-   +`</div><div class="acct-foot"><button id="logoutBtn" class="acct-logout" type="button" onclick="doLogout()">Log out</button></div></div>`);
+   +`</div><div class="acct-foot"></div></div>`);
   if(!noload)loadReplies();
   return;
  }
@@ -2343,7 +2343,7 @@ function openHub(view,noload){
  }
  if(view==='messages'){
   acctTab='replies';
-  showFull(`<div class="acct-panel">${hubBar('Replies')}<div id="acctBody" class="acct-chat"></div></div>`);
+  showFull(`<div class="acct-panel">${hubBar('Chats')}<div id="acctBody" class="acct-chat"></div></div>`);
   paintAcct();loadReplies();return;
  }
  if(view==='profile'){
@@ -2419,12 +2419,11 @@ function paintAcct(){
   host.innerHTML=L.length?L.map((t,i)=>`<button type="button" class="hub-row nf-row${t.unread>0?' new':''}" onclick="openChat(${i})">${av(t.avatar,t.name,'')}<span class="hub-rt"><b>${e(t.name)}${t.unread>0?`<i class="chat-new">${t.unread>9?'9+':t.unread}</i>`:''}</b><small>${e(t.last||'')} \u00b7 ${ago(t.at)}</small></span></button>`).join(''):'<div class="chat-empty"><div class="chat-empty-ic">\u{1F4AC}</div><strong>No chats yet</strong><p>When a creator replies to your comment, the chat opens here and you can talk back.</p></div>';
   return;
  }
-  host.innerHTML=`<div class="acct-theme"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme"><button type="button" class="seg-btn" data-th="light" onclick="setThemeMode('light')">Day</button><button type="button" class="seg-btn" data-th="dark" onclick="setThemeMode('dark')">Night</button></div></div><form id="acctForm" novalidate class="acct-sec"><div class="field pf-field"><label class="pf-av2" title="Change profile photo"><span id="acctPrev">${av(user.avatar,user.name,'xl')}</span><span class="pf-cam"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden></label><p class="pf-hint">Tap the photo to change it</p><button type="button" class="pf-crop" id="acctCropBtn" hidden>Crop photo</button></div>
+  host.innerHTML=`<form id="acctForm" novalidate class="acct-sec"><div class="field pf-field"><label class="pf-av2" title="Change profile photo"><span id="acctPrev">${av(user.avatar,user.name,'xl')}</span><span class="pf-cam"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden></label><p class="pf-hint">Tap the photo to change it</p><button type="button" class="pf-crop" id="acctCropBtn" hidden>Crop photo</button></div>
  <div class="field"><label for="acctName">Your name</label><input id="acctName" name="dname" value="${e(user.name)}" maxlength="80" autocomplete="name"></div>
  <div class="field"><label>Username</label><input value="${e(user.username||'')}" disabled></div>
  <div class="form-error" id="acctErr" role="alert"></div><button class="gold-btn" type="submit" id="acctSave">Save changes</button></form>
- <form id="pwForm" novalidate class="acct-sec"><h3>Change password</h3><div class="field"><label for="acctPw">New password (6 to 10 characters)</label><input id="acctPw" name="npw" type="password" autocomplete="new-password" maxlength="10"></div><div class="form-error" id="pwErr" role="alert"></div><button class="outline-btn" type="submit" id="pwSave">Update password</button></form>`;
- paintThemeSeg();
+ <form id="pwForm" novalidate class="acct-sec"><h3>Change password</h3><div class="field"><label for="acctPw">New password (6 to 10 characters)</label><input id="acctPw" name="npw" type="password" autocomplete="new-password" maxlength="10"></div><div class="form-error" id="pwErr" role="alert"></div><button class="outline-btn" type="submit" id="pwSave">Update password</button></form><div class="acct-sec acct-out"><button id="logoutBtn" class="acct-logout" type="button" onclick="doLogout()">Log out</button></div>`;
  const f=$('acctForm');
  f.elements.photo.addEventListener('change',()=>{const fl=f.elements.photo.files[0];acctCropBlob=null;if(fl){window.__ssFile=fl;const cb=$('acctCropBtn');if(cb){cb.hidden=false;cb.onclick=()=>ssCropPhoto(window.__ssFile)}ssCropPhoto(fl)}});
  f.addEventListener('submit',async ev=>{ev.preventDefault();const nm=f.elements.dname.value.trim();$('acctErr').textContent='';if(nm.length<2){$('acctErr').textContent='Enter your name.';return}
@@ -2481,7 +2480,24 @@ const slugOf=n=>String(n||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\
 const contentLink=id=>{if(SHARE_BASE)return SHARE_BASE.replace(/\/+$/,'')+'/c/'+encodeURIComponent(id);/* worker page carries the thumbnail, title and 'Content from Shalom Stream' for link previews */const x=findContent(id);return PUBLIC_SITE+'#/'+encodeURIComponent(slugOf(x&&(x.artist||x.channel||x.name)))+'/'+encodeURIComponent(id)};/* creator name, then the content id; the id is what opens the content */
 const kindIn=id=>{const k=String(id);return songs.some(y=>String(y.id)===k)?'song':messages.some(y=>String(y.id)===k)?'message':videos.some(y=>String(y.id)===k)?'video':live.some(y=>String(y.id)===k)?'live':linked&&String(linked.id)===k?linked._kind:null};
 const findContent=id=>{const k=String(id);for(const L of [songs,messages,videos,live]){const x=L.find(y=>String(y.id)===k);if(x)return x}return linked&&String(linked.id)===k?linked:null};
-async function shareLink(url,title,text){try{if(navigator.share){await navigator.share(text?{title,text,url}:{title,url});return}await navigator.clipboard.writeText(url);toast('Link copied')}catch(_){}}
+async function shareLink(url,title,text){
+ const data=text?{title,text,url}:{title,url};
+ if(navigator.share){try{await navigator.share(data);return}catch(err){if(err&&err.name==='AbortError')return}}/* phone share sheet: WhatsApp, Xender, Bluetooth, Gmail... */
+ shareFallback(url,title,text)
+}
+function shareApp(){shareLink(PUBLIC_SITE,'ShalomStream','Gospel music, messages and videos on ShalomStream')}
+function shareFallback(url,title,text){
+ window.__sh={url:url,title:title||'ShalomStream',text:text||''};
+ const ic=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const L=[['wa','WhatsApp',ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>')],['fb','Facebook',ic('<path d="M15 3h-2a4 4 0 0 0-4 4v3H6v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z"/>')],['x','X (Twitter)',ic('<path d="M4 4l16 16M20 4L4 20"/>')],['tg','Telegram',ic('<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/>')],['em','Email',ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>')],['sms','Message (SMS)',ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')],['cp','Copy link',ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>')]];
+ showModal(`<h2 class="ttl-below">Share</h2><p>${e(window.__sh.title)}</p><div class="pl-list">${L.map(a=>`<button type="button" class="pl-opt sh-opt" onclick="shareVia('${a[0]}')">${a[2]}<span>${a[1]}</span></button>`).join('')}</div>`);
+}
+function shareVia(k){
+ const h=window.__sh||{},u=encodeURIComponent(h.url||''),t=encodeURIComponent(h.title||''),m=encodeURIComponent((h.text?h.text+' ':'')+(h.url||''));
+ const go={wa:'https://wa.me/?text='+m,fb:'https://www.facebook.com/sharer/sharer.php?u='+u,x:'https://twitter.com/intent/tweet?text='+t+'&url='+u,tg:'https://t.me/share/url?url='+u+'&text='+t,em:'mailto:?subject='+t+'&body='+m,sms:'sms:?&body='+m}[k];
+ if(k==='cp'){try{navigator.clipboard.writeText(h.url).then(()=>toast('Link copied'),()=>toast('Could not copy the link'))}catch(_){toast('Could not copy the link')}closeModal();return}
+ closeModal();if(go){if(k==='em'||k==='sms')location.href=go;else window.open(go,'_blank','noopener')}
+}
 function shareContent(id){const x=findContent(id),n=(x&&(x.title||x.name))||'Shared',by=x&&(x.artist||x.channel||x.speaker||x.name);shareLink(contentLink(id),n+' on ShalomStream',n+(by&&by!==n?' — '+by:'')+' · Content from Shalom Stream')}
 function mergeLinked(){if(!linked)return;const L={song:songs,message:messages,video:videos,live:live}[linked._kind];if(L&&!L.some(y=>String(y.id)===String(linked.id)))L.push(linked)}
 async function openContentLink(raw){
@@ -2522,7 +2538,7 @@ document.addEventListener('click',()=>{const m=document.getElementById('pfMenu')
 function profActions(c){const id=c.dataset.sid,pk=c.dataset.pk;if(pk==='song')return profSongActions(id);if(pk==='video'&&videos.some(x=>String(x.id)===String(id)))return videoActions(id)}
 function profSongActions(id){
  const x=songs.find(y=>String(y.id)===String(id));if(!x)return;
- showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.artist)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="songDetails('${e(x.id)}')"><span>Details</span></button><button type="button" class="pl-opt" onclick="plAdd('${e(x.id)}')"><span>Add to playlist</span>${ic(PLIST,18,2)}</button>${x.audioUrl?`<button type="button" class="pl-opt" onclick="closeModal();downloadAudio('${e(x.id)}')"><span>Download</span>${ic(DL_ICON,18,2.2)}</button>`:''}<button type="button" class="pl-opt" onclick="saveSongId('${e(x.id)}')"><span>${savedIds.has(x.id)?'Saved to favorites (tap to remove)':'Save to favorites'}</span>${ic(savedIds.has(x.id)?CHECK:HEART,18,2)}</button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share link</span></button></div>`);
+ showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.artist)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="songDetails('${e(x.id)}')"><span>Details</span></button><button type="button" class="pl-opt" onclick="plAdd('${e(x.id)}')"><span>Add to playlist</span>${ic(PLIST,18,2)}</button>${x.audioUrl?`<button type="button" class="pl-opt" onclick="closeModal();downloadAudio('${e(x.id)}')"><span>Download</span>${ic(DL_ICON,18,2.2)}</button>`:''}<button type="button" class="pl-opt" onclick="saveSongId('${e(x.id)}')"><span>${savedIds.has(x.id)?'Saved to favorites (tap to remove)':'Save to favorites'}</span>${ic(savedIds.has(x.id)?CHECK:HEART,18,2)}</button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share</span></button></div>`);
 }
 function fmtBytes(b){return b>=1048576?(b/1048576).toFixed(2)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'}
 function agoLong(v){
@@ -2567,19 +2583,52 @@ document.addEventListener('click',()=>{const m=document.getElementById('profMenu
 function songInfo(id){
  const x=songs.find(y=>String(y.id)===String(id));if(!x)return;
  const meta=[x.genre,x.album].filter(Boolean).map(e).join(' · ');
- showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${x.creatorId?`<a href="#" class="lnk" onclick="closeModal();openCreator('${e(x.creatorId)}');return false">${e(x.artist)}</a>`:e(x.artist)}${meta?' · '+meta:''}</p><p>${e(x.plays)} plays${x.duration?' · '+Math.floor(x.duration/60)+':'+String(Math.round(x.duration%60)).padStart(2,'0'):''}</p><p>${x.description?e(x.description):'No description has been added for this song.'}</p><div class="btn-row"><button class="gold-btn" onclick="closeModal();playSong('${e(x.id)}')">${I.play} Play</button><button class="outline-btn" onclick="plAdd('${e(x.id)}')">${ic(PLUS,18,2)} Add to playlist</button><button class="outline-btn" onclick="shareContent('${e(x.id)}')">Share link</button></div>`);
+ showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${x.creatorId?`<a href="#" class="lnk" onclick="closeModal();openCreator('${e(x.creatorId)}');return false">${e(x.artist)}</a>`:e(x.artist)}${meta?' · '+meta:''}</p><p>${e(x.plays)} plays${x.duration?' · '+Math.floor(x.duration/60)+':'+String(Math.round(x.duration%60)).padStart(2,'0'):''}</p><p>${x.description?e(x.description):'No description has been added for this song.'}</p><div class="btn-row"><button class="gold-btn" onclick="closeModal();playSong('${e(x.id)}')">${I.play} Play</button><button class="outline-btn" onclick="plAdd('${e(x.id)}')">${ic(PLUS,18,2)} Add to playlist</button><button class="outline-btn" onclick="shareContent('${e(x.id)}')">Share</button></div>`);
 }
-function videoInfo(id){
- const x=videos.find(y=>String(y.id)===String(id));if(!x)return;
- showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${x.creatorId?`<a href="#" class="lnk" onclick="closeModal();openCreator('${e(x.creatorId)}');return false">${e(x.channel)}</a>`:e(x.channel)}</p><p>${x.description?e(x.description):'No description has been added for this video.'}</p><div class="btn-row"><button class="gold-btn" onclick="closeModal();openVideo('${e(x.id)}')">${I.play} Play</button><button class="outline-btn" onclick="shareContent('${e(x.id)}')">Share link</button></div>`);
+function vidTime(sec){sec=Math.round(Number(sec)||0);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),c=String(sec%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+c:m+':'+c}
+function videoDetailsHtml(id,r,sz,mime,meta){
+ const x=videos.find(y=>String(y.id)===String(id))||{};
+ const g=(k,k2)=>(r[k]!=null&&r[k]!==''?r[k]:x[k2||k]);
+ const created=r.created_at||x.createdAt||'',d=created?new Date(created):null,ok=d&&!isNaN(d);
+ const url=r.media_url||x.videoUrl||'',dur=Number(r.duration_seconds)||(meta&&meta.duration)||0;
+ const path=String(r.storage_path||url.split('?')[0]),ext=(path.split('.').pop()||'').toUpperCase();
+ const fmt=ext&&ext.length<=5?ext+(mime?' ('+mime+')':''):(mime||'Unknown');
+ const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+ const desc=g('description'),views=r.view_count!=null?r.view_count:(x.vc||0);
+ return `<dl class="sd-list" id="sdRoot">${row('Name',e(g('title')||''))}${row('Uploaded by',e(r.artist_name||x.channel||''))}${row('Date uploaded',ok?e(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})):'Unknown')}${row('Time uploaded',ok?e(d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'})):'Unknown')}${ok?row('Uploaded',e(agoLong(created))):''}${row('Duration',dur?vidTime(dur)+(dur>=3600?' hr':' min'):(meta===undefined?'<span class="sd-wait">Checking…</span>':'Unknown'))}${row('File size',sz?fmtBytes(sz):'<span class="sd-wait">Checking…</span>')}${meta&&meta.w?row('Resolution',meta.w+' × '+meta.h):''}${row('Format',e(fmt))}${row('Views',e(Number(views).toLocaleString()))}${desc?row('Description',e(desc)):''}</dl>`;
 }
+async function videoDetails(id){
+ const direct=u=>!!u&&!/facebook\.com|fb\.watch|youtu\.?be|vimeo\.com/i.test(u);
+ const shell=h=>showModal(`<h2 class="ttl-below">Video details</h2>${h}<div class="btn-row"><button class="gold-btn" onclick="closeModal();openVideo('${e(id)}')">${I.play} Play</button><button class="outline-btn" onclick="shareContent('${e(id)}')">Share</button></div>`);
+ const raw=((prof&&prof.content)||[]).find(y=>String(y.id)===String(id))||{};
+ shell(videoDetailsHtml(id,raw,0,'',undefined));
+ let r=raw,sz=0,mime='';
+ try{const q=await sb.from('content').select('*').eq('id',id).maybeSingle();if(q&&q.data)r=q.data}catch(_){}
+ const x=videos.find(y=>String(y.id)===String(id))||{},url=r.media_url||x.videoUrl||'';
+ sz=Number(r.file_size||r.size_bytes||r.size||r.file_size_bytes)||0;
+ if(!sz&&r.storage_path){try{const parts=String(r.storage_path).split('/'),name=parts.pop(),dir=parts.join('/');
+   const l=await sb.storage.from(BUCKET).list(dir,{search:name,limit:50});
+   const f=(l&&l.data||[]).find(o=>o.name===name);if(f&&f.metadata){sz=Number(f.metadata.size)||0;mime=f.metadata.mimetype||''}}catch(_){}}
+ if(!sz&&direct(url)){try{const h=await fetch(url,{method:'HEAD'});sz=Number(h.headers.get('content-length'))||0;mime=mime||(h.headers.get('content-type')||'').split(';')[0]}catch(_){}}
+ let root=document.getElementById('sdRoot');if(!root)return;
+ root.outerHTML=videoDetailsHtml(id,r,sz,mime,undefined);
+ let meta=null;
+ if(direct(url)){meta=await new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;
+   const done=m=>{try{v.removeAttribute('src');v.load()}catch(_){}res(m)},t=setTimeout(()=>done(null),8000);
+   v.onloadedmetadata=()=>{clearTimeout(t);done({duration:isFinite(v.duration)?v.duration:0,w:v.videoWidth,h:v.videoHeight})};
+   v.onerror=()=>{clearTimeout(t);done(null)};v.src=url})}
+ root=document.getElementById('sdRoot');if(!root)return;
+ root.outerHTML=videoDetailsHtml(id,r,sz,mime,meta);
+ if(!sz){const w=document.querySelector('.sd-wait');if(w)w.textContent='Not available'}
+}
+function videoInfo(id){return videoDetails(id)}
 function videoActions(id){
  const x=videos.find(y=>String(y.id)===String(id));if(!x)return;
- showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.channel)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="closeModal();openVideo('${e(x.id)}')"><span>Play</span></button><button type="button" class="pl-opt" onclick="videoInfo('${e(x.id)}')"><span>About this video</span></button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share link</span></button>${x.creatorId?`<button type="button" class="pl-opt" onclick="closeModal();openCreator('${e(x.creatorId)}')"><span>View ${e(x.channel)}</span></button>`:''}</div>`);
+ showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.channel)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="closeModal();openVideo('${e(x.id)}')"><span>Play</span></button><button type="button" class="pl-opt" onclick="videoInfo('${e(x.id)}')"><span>About this video</span></button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share</span></button>${x.creatorId?`<button type="button" class="pl-opt" onclick="closeModal();openCreator('${e(x.creatorId)}')"><span>View ${e(x.channel)}</span></button>`:''}</div>`);
 }
 function songActions(id){
  const x=songs.find(y=>String(y.id)===String(id));if(!x)return;
- showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.artist)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="closeModal();playSong('${e(x.id)}')"><span>Play</span></button><button type="button" class="pl-opt" onclick="saveSongId('${e(x.id)}')"><span>${savedIds.has(x.id)?'Saved to favorites (tap to remove)':'Save to favorites'}</span>${ic(savedIds.has(x.id)?CHECK:HEART,18,2)}</button><button type="button" class="pl-opt" onclick="plAdd('${e(x.id)}')"><span>Add to playlist</span>${ic(PLIST,18,2)}</button><button type="button" class="pl-opt" onclick="songInfo('${e(x.id)}')"><span>About this song</span></button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share link</span></button>${x.creatorId?`<button type="button" class="pl-opt" onclick="closeModal();openCreator('${e(x.creatorId)}')"><span>View ${e(x.artist)}</span></button>`:''}</div>`);
+ showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.artist)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="closeModal();playSong('${e(x.id)}')"><span>Play</span></button><button type="button" class="pl-opt" onclick="saveSongId('${e(x.id)}')"><span>${savedIds.has(x.id)?'Saved to favorites (tap to remove)':'Save to favorites'}</span>${ic(savedIds.has(x.id)?CHECK:HEART,18,2)}</button><button type="button" class="pl-opt" onclick="plAdd('${e(x.id)}')"><span>Add to playlist</span>${ic(PLIST,18,2)}</button><button type="button" class="pl-opt" onclick="songInfo('${e(x.id)}')"><span>About this song</span></button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share</span></button>${x.creatorId?`<button type="button" class="pl-opt" onclick="closeModal();openCreator('${e(x.creatorId)}')"><span>View ${e(x.artist)}</span></button>`:''}</div>`);
 }
 (function(){
  let timer=null,fired=false,sx=0,sy=0;
@@ -2672,7 +2721,7 @@ function npSocial(){
  const s=$('npSocial');if(!s)return;if(!cur){s.innerHTML='';return}
  let who='';if(cur.creatorId){const ar=artists.find(a=>String(a.id)===String(cur.creatorId)),fol=following.has(String(cur.creatorId));
   who=`<div class="np-artist"><button class="np-who" onclick="openCreator('${e(cur.creatorId)}')">${av(ar&&ar.avatar,cur.artist)}<span><strong>${e(cur.artist)}</strong><small>View profile</small></span></button><button class="outline-btn follow-btn np-follow${fol?' on':''}" onclick="toggleFollow('${e(cur.creatorId)}',this)">${fol?'Following':'Follow'}</button></div>`}
- s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="outline-btn np-addpl np-b-pl" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,18)}Add to playlist</button>`:'')+`<button class="outline-btn np-addpl np-b-sh" onclick="shareContent('${e(cur.id)}')">${SHARE_IC}Share link</button>`+(cur.audioUrl?`<button class="outline-btn np-addpl np-b-dl" onclick="downloadAudio('${e(cur.id)}')">${ic(DL_ICON,18,2.2)}Download</button>`:'')+(cur.audioUrl?`<button class="outline-btn np-addpl np-b-off" onclick="ssOffToggle('${e(cur.id)}')">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v7M8.5 11.5L12 15l3.5-3.5"/>',18,2.2)}${window.offIds&&offIds.has(String(cur.id))?'Remove from offline':'Save offline'}</button>`:'')+engHtml();engLoad(cur.id);
+ s.innerHTML=who+(songs.some(x=>String(x.id)===String(cur.id))?`<button class="outline-btn np-addpl np-b-pl" onclick="plAdd('${e(cur.id)}')">${ic(PLIST,18)}Add to playlist</button>`:'')+`<button class="outline-btn np-addpl np-b-sh" onclick="shareContent('${e(cur.id)}')">${SHARE_IC}Share</button>`+(cur.audioUrl?`<button class="outline-btn np-addpl np-b-dl" onclick="downloadAudio('${e(cur.id)}')">${ic(DL_ICON,18,2.2)}Download</button>`:'')+(cur.audioUrl?`<button class="outline-btn np-addpl np-b-off" onclick="ssOffToggle('${e(cur.id)}')">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v7M8.5 11.5L12 15l3.5-3.5"/>',18,2.2)}${window.offIds&&offIds.has(String(cur.id))?'Remove from offline':'Save offline'}</button>`:'')+engHtml();engLoad(cur.id);
 }
 function listenerAuth(host,mode,done){
  const T={join:['Create your account','Create account'],in:['Sign in','Sign in'],reset:['Reset your password','Save new password']}[mode];
@@ -3209,11 +3258,13 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
   if(!titles.length)titles.push({t:'Explore',items:[]});
   var ic=el.querySelector('.nav-icon');titles[titles.length-1].items.push('<button type="button" class="more-item" data-pg="'+pg+'"><span class="nav-icon">'+(ic?ic.innerHTML:'')+'</span><span>'+el.textContent.trim()+'</span></button>');
  });
+ var shIc='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+ titles.push({t:'Share',items:['<button type="button" class="more-item" data-act="share"><span class="nav-icon">'+shIc+'</span><span>Share ShalomStream</span></button>']});
  titles.forEach(function(g){if(g.items.length)html+='<h3>'+g.t+'</h3><div class="more-grid">'+g.items.join('')+'</div>'});
  back.innerHTML=html+'</div>';document.body.appendChild(back);
  function setOpen(v){open=v;back.classList.toggle('open',v);btn.setAttribute('aria-expanded',v?'true':'false')}
  btn.addEventListener('click',function(){setOpen(!open)});
- back.addEventListener('click',function(ev){var it=ev.target.closest('.more-item');if(it){setOpen(false);showPage(it.dataset.pg);return}if(!ev.target.closest('.more-sheet'))setOpen(false)});
+ back.addEventListener('click',function(ev){var it=ev.target.closest('.more-item');if(it){setOpen(false);if(it.dataset.act==='share'){shareApp();return}showPage(it.dataset.pg);return}if(!ev.target.closest('.more-sheet'))setOpen(false)});
  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&open)setOpen(false)});
  var _s2=showPage;showPage=function(pg,fp){var r=_s2(pg,fp);btn.classList.toggle('active',!n.querySelector('.bn-item[data-bp].active'));return r};
 })();
@@ -3428,7 +3479,7 @@ function ssOffActions(id){
  showModal('<h2 class="ttl-below">'+e(r.title)+'</h2><p>'+e(r.artist)+'</p><div class="pl-list">'
   +'<button type="button" class="pl-opt" onclick="closeModal();ssOffPlay(\''+q+'\')"><span>Play</span></button>'
   +'<button type="button" class="pl-opt" onclick="closeModal();ssOffDownload(\''+q+'\')"><span>Download</span></button>'
-  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffShare(\''+q+'\')"><span>Share link</span></button>'
+  +'<button type="button" class="pl-opt" onclick="closeModal();ssOffShare(\''+q+'\')"><span>Share</span></button>'
   +(r.creatorId?'<button type="button" class="pl-opt" onclick="closeModal();openCreator(\''+String(r.creatorId).replace(/'/g,"\\'")+'\')"><span>View profile'+(r.artist?' \u00b7 '+e(r.artist):'')+'</span></button>':'')
   +'<button type="button" class="pl-opt" onclick="closeModal();ssOffToggle(\''+q+'\')"><span>Remove from offline</span></button>'
   +'</div>');
@@ -3545,5 +3596,79 @@ var SHARE_IC='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 .hub-back{display:inline-grid!important;place-items:center;padding:0!important;line-height:1;font-size:0}
 .hub-back svg{display:block}
 </style>
+
+<style id="uiTweaks6">
+/* account hub: one vertical column */
+.hub-grid{display:flex!important;flex-direction:column;gap:10px!important}
+.hub-tile,#modalBackdrop.fullpg .hub-tile{flex-direction:row;align-items:center;gap:14px;min-height:0;padding:14px 16px;width:100%}
+.hub-tile.new{padding:13px 15px}
+.hub-tile>svg{flex:none;width:26px;height:26px}
+.hub-tt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.hub-tile .hb-badge{top:50%;right:14px;transform:translateY(-50%)}
+.acct-foot:empty{display:none}
+.acct-out{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+/* More sheet: upright list */
+.more-grid{grid-template-columns:1fr!important;gap:8px}
+.more-item{flex-direction:row!important;justify-content:flex-start;align-items:center;gap:14px!important;padding:12px 16px!important;text-align:left;font-size:15px}
+.more-item .nav-icon svg{width:22px;height:22px}
+/* share fallback list */
+.sh-opt{display:flex;align-items:center;gap:14px}.sh-opt svg{color:var(--gold);flex:none}
+/* settings */
+.brand-mark{cursor:pointer}
+.set-sec{padding:14px 0;border-bottom:1px solid var(--line)}.set-sec h3{margin:0 0 4px;font-size:15px}.set-sec p{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+.set-row{display:flex;flex-wrap:wrap;gap:8px}
+.set-sw{width:38px;height:38px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0}.set-sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--bg) inset}
+.set-sw-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.set-tg{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+</style>
+<script>
+/* ===== App settings (open by tapping the logo) ===== */
+(function(){
+ var KEY='ss-settings',D={theme:'auto',accent:'gold',size:'m',font:'ui',motion:false};
+ var ACC={gold:{n:'Gold',c:'#d8a94e'},blue:{n:'Blue',c:'#4f9cf5',d:['#5aa9ff','#8cc4ff'],l:['#1f6fd1','#164f99']},green:{n:'Green',c:'#3fb37f',d:['#4cc38a','#7fdcae'],l:['#1b8a5a','#0f6642']},rose:{n:'Rose',c:'#ec5f8f',d:['#f0709a','#f79ab9'],l:['#c2366b','#99224f']},purple:{n:'Purple',c:'#9a7bf5',d:['#a98bff','#c4b0ff'],l:['#7048d6','#5430ae']}};
+ var SIZE={s:.92,m:1,l:1.1,xl:1.2},FONT={ui:{n:'Default',ui:null,dp:null},serif:{n:'Serif',ui:'Georgia,"Times New Roman",serif',dp:'Georgia,"Times New Roman",serif'},sys:{n:'Device font',ui:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',dp:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'}};
+ var st=load();
+ function load(){var o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(_){}var r={};for(var k in D)r[k]=o[k]!=null?o[k]:D[k];
+  if(o.theme==null){try{var t=localStorage.getItem('ss-theme');if(t==='light'||t==='dark')r.theme=t}catch(_){}}return r}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}}
+ function sysLight(){return window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches}
+ function resolved(){return st.theme==='auto'?(sysLight()?'light':'dark'):st.theme}
+ function apply(){
+  var r=document.documentElement,t=resolved();r.setAttribute('data-theme',t);
+  try{if(st.theme==='auto')localStorage.removeItem('ss-theme');else localStorage.setItem('ss-theme',t)}catch(_){}
+  var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f5f6f8':'#0c0f14';
+  var a=ACC[st.accent]||ACC.gold;
+  if(a.d){var p=t==='light'?a.l:a.d;r.style.setProperty('--gold',p[0]);r.style.setProperty('--gold2',p[1])}else{r.style.removeProperty('--gold');r.style.removeProperty('--gold2')}
+  var f=FONT[st.font]||FONT.ui;
+  if(f.ui){r.style.setProperty('--ui',f.ui);r.style.setProperty('--display',f.dp)}else{r.style.removeProperty('--ui');r.style.removeProperty('--display')}
+  var z=SIZE[st.size]||1;document.body.style.zoom=z===1?'':z;
+  r.classList.toggle('reduce-motion',!!st.motion);
+ }
+ try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){if(st.theme==='auto')apply()})}catch(_){}
+ window.ssSet=function(k,v){st[k]=v;save();apply();paint()};
+ function paint(){var root=document.getElementById('setRoot');if(!root)return;
+  root.querySelectorAll('[data-k]').forEach(function(b){var on=String(st[b.dataset.k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  var sw=document.getElementById('setMotion');if(sw){sw.classList.toggle('on',!!st.motion);sw.setAttribute('aria-checked',st.motion?'true':'false')}}
+ function chips(k,L){return '<div class="set-row">'+L.map(function(x){return '<button type="button" class="hub-chip" data-k="'+k+'" data-v="'+x[0]+'" onclick="ssSet(\''+k+'\',\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div>'}
+ window.openSettings=function(){
+  var back='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  var sw=Object.keys(ACC).map(function(k){return '<span class="set-sw-wrap"><button type="button" class="set-sw" data-k="accent" data-v="'+k+'" style="background:'+ACC[k].c+'" aria-label="'+ACC[k].n+'" onclick="ssSet(\'accent\',\''+k+'\')"></button>'+ACC[k].n+'</span>'}).join('');
+  showFull('<div class="acct-panel" id="setRoot"><div class="hub-bar"><button type="button" class="hub-back" onclick="closeModal()" aria-label="Close settings">'+back+'</button><h2>Settings</h2></div>'
+   +'<div class="set-sec"><h3>Theme</h3><p>Day, night, or follow your phone.</p>'+chips('theme',[['light','Day'],['dark','Night'],['auto','Auto']])+'</div>'
+   +'<div class="set-sec"><h3>Accent colour</h3><p>The colour of buttons and highlights.</p><div class="set-row" style="gap:14px">'+sw+'</div></div>'
+   +'<div class="set-sec"><h3>Text size</h3><p>Make everything smaller or bigger.</p>'+chips('size',[['s','Small'],['m','Default'],['l','Large'],['xl','Extra large']])+'</div>'
+   +'<div class="set-sec"><h3>Font style</h3><p>The typeface used across the app.</p>'+chips('font',Object.keys(FONT).map(function(k){return [k,FONT[k].n]}))+'</div>'
+   +'<div class="set-sec set-tg"><div><h3>Reduce animations</h3><p style="margin:0">Fewer moving effects.</p></div><button type="button" class="switch" id="setMotion" role="switch" aria-label="Reduce animations" onclick="ssSet(\'motion\',!'+'window.__ssMot())"><i></i></button></div>'
+   +'<div class="set-sec" style="border:0"><button type="button" class="outline-btn" style="width:100%" onclick="ssReset()">Reset to defaults</button></div></div>');
+  paint();
+ };
+ window.__ssMot=function(){return !!st.motion};
+ window.ssReset=function(){st=JSON.parse(JSON.stringify(D));save();apply();paint()};
+ var bm=document.getElementById('brandMark');
+ if(bm){var go=function(ev){ev.preventDefault();ev.stopPropagation();openSettings()};bm.addEventListener('click',go);bm.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' ')go(ev)})}
+ apply();
+})();
+</script>
 </body>
 </html>
