@@ -2511,7 +2511,54 @@ async function openCreator(id){
  catch(err){$('profileRoot').innerHTML=`<div class="empty">${e(err.message)}</div>`}
 }
 function closeProfile(){history.back()}
-function profPlay(id,kind){if(kind==='video'){if(!videos.some(x=>String(x.id)===String(id))){const r=((prof&&prof.content)||[]).find(x=>String(x.id)===String(id));if(r)videos.push(rowVideo(r))}return openVideo(id)}playFrom((kind==='song'?songs:messages).filter(x=>String(x.creatorId)===String(prof.id)),id)}
+/* ---- Profile song list: sorting, long-press menu, details ---- */
+let profSort='new';
+const PSORT=[['new','Newest first'],['old','Oldest first'],['az','A to Z'],['za','Z to A']];
+function profSorted(L){const a=L.slice(),t=x=>new Date(x.created_at||0).getTime()||0,n=x=>String(x.title||'').toLowerCase();
+ if(profSort==='old')a.sort((x,y)=>t(x)-t(y));else if(profSort==='az')a.sort((x,y)=>n(x).localeCompare(n(y)));else if(profSort==='za')a.sort((x,y)=>n(y).localeCompare(n(x)));else a.sort((x,y)=>t(y)-t(x));return a}
+function profSortMenu(ev){if(ev)ev.stopPropagation();const m=$('pfMenu');if(m)m.classList.toggle('open')}
+function profSetSort(k){profSort=k;renderProfile()}
+document.addEventListener('click',()=>{const m=document.getElementById('pfMenu');if(m)m.classList.remove('open')});
+function profActions(c){const id=c.dataset.sid,pk=c.dataset.pk;if(pk==='song')return profSongActions(id);if(pk==='video'&&videos.some(x=>String(x.id)===String(id)))return videoActions(id)}
+function profSongActions(id){
+ const x=songs.find(y=>String(y.id)===String(id));if(!x)return;
+ showModal(`<h2 class="ttl-below">${e(x.title)}</h2><p>${e(x.artist)}</p><div class="pl-list"><button type="button" class="pl-opt" onclick="songDetails('${e(x.id)}')"><span>Details</span></button><button type="button" class="pl-opt" onclick="plAdd('${e(x.id)}')"><span>Add to playlist</span>${ic(PLIST,18,2)}</button>${x.audioUrl?`<button type="button" class="pl-opt" onclick="closeModal();downloadAudio('${e(x.id)}')"><span>Download</span>${ic(DL_ICON,18,2.2)}</button>`:''}<button type="button" class="pl-opt" onclick="saveSongId('${e(x.id)}')"><span>${savedIds.has(x.id)?'Saved to favorites (tap to remove)':'Save to favorites'}</span>${ic(savedIds.has(x.id)?CHECK:HEART,18,2)}</button><button type="button" class="pl-opt" onclick="shareContent('${e(x.id)}')"><span>Share link</span></button></div>`);
+}
+function fmtBytes(b){return b>=1048576?(b/1048576).toFixed(2)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B'}
+function agoLong(v){
+ const t=new Date(v).getTime();if(isNaN(t))return '';
+ const m=Math.max(0,Math.floor((Date.now()-t)/6e4)),h=Math.floor(m/60),d=Math.floor(h/24),pl=(n,u)=>n+' '+u+(n===1?'':'s')+' ago';
+ if(m<1)return 'just now';if(m<60)return pl(m,'minute');if(h<24)return pl(h,'hour');
+ if(d<7)return pl(d,'day');if(d<30)return pl(Math.floor(d/7),'week');if(d<365)return pl(Math.floor(d/30),'month');return pl(Math.floor(d/365),'year')
+}
+/* Song details: shows what the app has, then reads the live record from the database (and the real file size from storage) */
+function songDetailsHtml(id,r,sz,mime){
+ const x=songs.find(y=>String(y.id)===String(id))||{};
+ const g=(k,k2)=>(r[k]!=null&&r[k]!==''?r[k]:x[k2||k]);
+ const created=r.created_at||x.createdAt||'',d=created?new Date(created):null,ok=d&&!isNaN(d);
+ const url=r.media_url||x.audioUrl||'',dur=Number(r.duration_seconds)||x.duration||0;
+ const path=String(r.storage_path||url.split('?')[0]),ext=(path.split('.').pop()||'').toUpperCase();
+ const fmt=ext&&ext.length<=5?ext+(mime?' ('+mime+')':''):(mime||'Unknown');
+ const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+ const desc=g('description');
+ return `<dl class="sd-list" id="sdRoot">${row('Name',e(g('title')||''))}${row('Uploaded by',e(r.artist_name||x.artist||''))}${g('genre')?row('Genre',e(g('genre'))):''}${g('album')?row('Album',e(g('album'))):''}${row('Date uploaded',ok?e(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})):'Unknown')}${row('Time uploaded',ok?e(d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'})):'Unknown')}${row('Duration',dur?Math.floor(dur/60)+':'+String(Math.round(dur%60)).padStart(2,'0')+' min':'Unknown')}${row('File size',sz?fmtBytes(sz):'<span class="sd-wait">Checking…</span>')}${row('Format',e(fmt))}${row('Plays',e(Number(r.play_count!=null?r.play_count:x.pc||0).toLocaleString()))}${desc?row('Description',e(desc)):''}</dl>`;
+}
+async function songDetails(id){
+ const shell=h=>showModal(`<h2 class="ttl-below">Song details</h2>${h}<div class="btn-row"><button class="gold-btn" onclick="closeModal();playSong('${e(id)}')">${I.play} Play</button><button class="outline-btn" onclick="plAdd('${e(id)}')">${ic(PLUS,18,2)} Add to playlist</button></div>`);
+ const raw=((prof&&prof.content)||[]).find(y=>String(y.id)===String(id))||{};
+ shell(songDetailsHtml(id,raw,0,''));
+ let r=raw,sz=0,mime='';
+ try{const q=await sb.from('content').select('*').eq('id',id).maybeSingle();if(q&&q.data)r=q.data}catch(_){}
+ sz=Number(r.file_size||r.size_bytes||r.size||r.file_size_bytes)||0;
+ if(!sz&&r.storage_path){try{const parts=String(r.storage_path).split('/'),name=parts.pop(),dir=parts.join('/');
+   const l=await sb.storage.from(BUCKET).list(dir,{search:name,limit:50});
+   const f=(l&&l.data||[]).find(o=>o.name===name);if(f&&f.metadata){sz=Number(f.metadata.size)||0;mime=f.metadata.mimetype||''}}catch(_){}}
+ if(!sz&&r.media_url){try{const h=await fetch(r.media_url,{method:'HEAD'});sz=Number(h.headers.get('content-length'))||0;mime=mime||(h.headers.get('content-type')||'').split(';')[0]}catch(_){}}
+ const root=document.getElementById('sdRoot');if(!root)return;
+ root.outerHTML=songDetailsHtml(id,r,sz,mime);
+ if(!sz){const w=document.querySelector('.sd-wait');if(w)w.textContent='Not available'}
+}
+function profPlay(id,kind){if(kind==='song'&&prof){const L=profSorted((prof.content||[]).filter(x=>x.kind==='song')).map(r=>songs.find(y=>String(y.id)===String(r.id))).filter(Boolean);if(L.length)return playFrom(L,id)}if(kind==='video'){if(!videos.some(x=>String(x.id)===String(id))){const r=((prof&&prof.content)||[]).find(x=>String(x.id)===String(id));if(r)videos.push(rowVideo(r))}return openVideo(id)}playFrom((kind==='song'?songs:messages).filter(x=>String(x.creatorId)===String(prof.id)),id)}
 function profMenu(ev){if(ev)ev.stopPropagation();const m=$('profMenu');if(!m)return;m.classList.toggle('open',ev?!m.classList.contains('open'):false)}
 function profCopy(){const u=profileLink(prof.id);try{navigator.clipboard.writeText(u).then(()=>toast('Profile link copied'),()=>toast('Could not copy the link'))}catch(_){toast('Could not copy the link')}}
 document.addEventListener('click',()=>{const m=document.getElementById('profMenu');if(m)m.classList.remove('open')});
@@ -2536,7 +2583,7 @@ function songActions(id){
 }
 (function(){
  let timer=null,fired=false,sx=0,sy=0;
- const card=t=>t&&t.closest?t.closest('.song-card,.video-card,.live-card,.track[data-sid]'):null,act=c=>c.dataset.lid?liveActions(c.dataset.lid):c.dataset.vid?videoActions(c.dataset.vid):songActions(c.dataset.sid);
+ const card=t=>t&&t.closest?t.closest('.song-card,.video-card,.live-card,.track[data-sid]'):null,act=c=>c.dataset.pk?profActions(c):c.dataset.lid?liveActions(c.dataset.lid):c.dataset.vid?videoActions(c.dataset.vid):songActions(c.dataset.sid);
  const clear=()=>{clearTimeout(timer);timer=null};
  document.addEventListener('pointerdown',ev=>{
   const c=card(ev.target);if(!c||ev.target.closest('a,.card-more'))return;
@@ -2552,6 +2599,7 @@ function songActions(id){
   if(c.classList.contains('live-card')&&ev.target.closest('button'))return;
   if(fired){fired=false;return}
   if(c.dataset.lid){openLive(c.dataset.lid);return}
+  if(c.classList.contains('track-prof')){profPlay(c.dataset.sid,c.dataset.pk);return}
   if(c.classList.contains('track')){if(c.classList.contains('track-tap'))tapTrack(ev,c);return}
   if(c.dataset.vid)openVideo(c.dataset.vid);else playSong(c.dataset.sid);
  });
@@ -2607,15 +2655,16 @@ addEventListener('message',ev=>{
 function renderProfile(){
  const p=prof,mine=creator&&creator.id===p.id,fol=following.has(String(p.id)),items=p.content||[],S=items.filter(x=>x.kind==='song'),kind=TYPE_LABEL[p.type]||'Ministry',alb={};
  S.forEach(s=>{const k=(s.album||'').trim();if(k)(alb[k]=alb[k]||[]).push(s)});
- const row=(s,i)=>`<div class="track"><div class="track-no">${i+1}</div><div class="track-art${okThumb(s.thumbnail_url)?' has-thumb':''}"${s.kind==='song'?' data-mus="1"':''}${thumbStyle(s.thumbnail_url)}>${s.kind==='song'?songCover(s.thumbnail_url,s.id,'sm'):coverInner(s.thumbnail_url,s.id,'sm')}</div><div class="track-info"><strong>${e(s.title)}</strong><span>${e(s.genre||s.album||kind)}</span></div><div class="track-stat">${s.kind==='video'?watchLbl({vc:s.view_count}):kfmt(s.play_count)}</div>${s.kind==='song'?`<button class="add-mini" aria-label="Add ${e(s.title)} to a playlist" title="Add to playlist" onclick="plAdd('${e(s.id)}')">${ic(PLUS,18,2)}</button>`:'<span></span>'}<button class="play-mini" aria-label="Play ${e(s.title)}" onclick="profPlay('${e(s.id)}','${s.kind}')">${I.play}</button></div>`;
+ const sub=s=>[(s.genre||s.album||kind),s.created_at?agoLong(s.created_at):''].filter(Boolean).map(e).join(' · ');
+ const row=s=>`<div class="track track-prof" data-sid="${e(s.id)}" data-pk="${e(s.kind)}"><div class="track-art${okThumb(s.thumbnail_url)?' has-thumb':''}"${s.kind==='song'?' data-mus="1"':''}${thumbStyle(s.thumbnail_url)}>${s.kind==='song'?songCover(s.thumbnail_url,s.id,'sm'):coverInner(s.thumbnail_url,s.id,'sm')}${s.kind==='song'?newBadge({createdAt:s.created_at}):''}</div><div class="track-info"><strong>${e(s.title)}</strong><span>${sub(s)}</span></div><div class="track-stat">${s.kind==='video'?watchLbl({vc:s.view_count}):kfmt(s.play_count)}</div></div>`;
  const list=(L,none)=>L.length?`<div class="row-list">${L.map(row).join('')}</div>`:`<div class="empty">${none}</div>`;
- const body=profTab==='music'?list(S,'No songs yet.'):profTab==='albums'?(Object.keys(alb).length?Object.entries(alb).map(([k,L])=>`<div class="c-card"><div class="c-card-head"><h3>${e(k)}</h3><span class="badge" style="margin:0">${L.length} song${L.length>1?'s':''}</span></div>${list(L)}</div>`).join(''):'<div class="empty">No albums or playlists yet.</div>'):list(items.filter(x=>x.kind!=='song'),'No messages or videos yet.');
+ const body=profTab==='music'?list(profSorted(S),'No songs yet.'):profTab==='albums'?(Object.keys(alb).length?Object.entries(alb).map(([k,L])=>`<div class="c-card"><div class="c-card-head"><h3>${e(k)}</h3><span class="badge" style="margin:0">${L.length} song${L.length>1?'s':''}</span></div>${list(L)}</div>`).join(''):'<div class="empty">No albums or playlists yet.</div>'):list(items.filter(x=>x.kind!=='song'),'No messages or videos yet.');
  $('profileRoot').innerHTML=`
  <div class="prof"><button class="prof-more" id="profMoreBtn" aria-label="More options" aria-haspopup="true" onclick="profMenu(event)"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button><div class="prof-menu" id="profMenu" role="menu">${mine?`<button role="menuitem" onclick="profMenu();editProfile()">Edit profile</button>`:`<button role="menuitem" onclick="profMenu();profFollow()">${fol?'Unfollow':'Follow'}</button>`}<button role="menuitem" onclick="profMenu();shareCreator()">Share profile</button><button role="menuitem" onclick="profMenu();profCopy()">Copy profile link</button><button role="menuitem" onclick="profMenu();openSupport()">${mine?'Help and support':'Report or get help'}</button></div>${av(p.avatar_url,p.name,'xl')}<div class="prof-main"><h2>${e(p.name)}${p.verified?'<span class="prof-vb">'+vBadge(vColor(p.id),28)+'</span>':''}</h2><p class="prof-sub">${e(kind)}${p.location?', '+e(p.location):''}</p>
  <div class="prof-stats"><span class="ps ps-fol"><b id="profFol">${fmtN(Number(p.followers)||0)}</b> followers</span><span class="ps ps-pl"><b>${fmtN(Number(p.plays)||0)}</b> plays</span><span class="ps ps-so"><b>${S.length}</b> songs</span><span class="ps ps-vi"><b>${items.filter(x=>x.kind!=='song').length}</b> videos</span></div>
  ${p.description?`<p class="prof-about">${e(p.description)}</p>`:''}
  <div class="btn-row">${mine?`<button class="outline-btn" onclick="editProfile()">Edit profile</button>`:`<button class="gold-btn follow-main${fol?' on':''}" id="profFollow" onclick="profFollow()">${fol?'Following':'Follow'}</button>`}<button class="outline-btn" onclick="shareCreator()">Share</button></div></div></div>
- <div class="ptabs" role="tablist">${[['music','Music'],['albums','Albums and playlists'],['talks','Messages and videos']].map(([k,l])=>`<button class="ptab${k===profTab?' on':''}" role="tab" onclick="profTab='${k}';renderProfile()">${l}</button>`).join('')}</div>${body}`;
+ <div class="ptabs" role="tablist">${[['music','Music'],['albums','Albums and playlists'],['talks','Messages and videos']].map(([k,l])=>`<button class="ptab${k===profTab?' on':''}" role="tab" onclick="profTab='${k}';renderProfile()">${l}</button>`).join('')}</div>${profTab==='music'&&S.length>1?`<div class="pf-bar"><button type="button" class="pf-btn" aria-haspopup="true" onclick="profSortMenu(event)">${ic('<path d="M4 6h16M7 12h10M10 18h4"/>',18,2)}<span>${e(PSORT.find(x=>x[0]===profSort)[1])}</span></button><div class="pf-menu" id="pfMenu" role="menu">${PSORT.map(([k,l])=>`<button type="button" role="menuitem" class="${k===profSort?'on':''}" onclick="profSetSort('${k}')">${l}</button>`).join('')}</div></div>`:''}${body}`;
 }
 async function profFollow(){const id=String(prof.id),was=following.has(id);await toggleFollow(id,$('profFollow'));const on=following.has(id);if(on!==was){prof.followers=Math.max(0,(Number(prof.followers)||0)+(on?1:-1));$('profFol').textContent=fmtN(prof.followers)}}
 async function shareCreator(){const u=profileLink(prof.id);try{if(navigator.share){await navigator.share({title:prof.name+' on ShalomStream',text:prof.name+' · Creator on Shalom Stream',url:u});return}await navigator.clipboard.writeText(u);toast('Profile link copied')}catch(_){}}
@@ -3229,6 +3278,19 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
 .new-badge{position:absolute;top:8px;left:8px;z-index:4;width:48px;height:24px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 .new-badge svg{display:block;width:100%;height:100%}
 .track-art .new-badge{top:auto;bottom:1px;left:50%;transform:translateX(-50%);width:34px;height:17px}
+/* ---- profile song rows ---- */
+.track.track-prof{grid-template-columns:44px minmax(0,1fr) auto!important;cursor:pointer;gap:12px}
+.track.track-prof:active{background:var(--bg)}
+.track.track-prof .track-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-prof .track-art .new-badge{width:26px;height:13px;bottom:0}
+.pf-bar{position:relative;display:flex;justify-content:flex-end;margin:-4px 0 12px}
+.pf-btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);color:var(--text);font-weight:600;font-size:14px}
+.pf-menu{display:none;position:absolute;top:40px;right:0;z-index:20;min-width:170px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-md);box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden}
+.pf-menu.open{display:block}
+.pf-menu button{display:block;width:100%;text-align:left;padding:12px 16px;background:none;border:0;color:var(--text);font-size:15px}
+.pf-menu button.on{color:var(--gold);font-weight:700}
+.sd-list{margin:0 0 16px;display:grid;gap:10px}.sd-list>div{display:grid;grid-template-columns:104px 1fr;gap:10px}
+.sd-list dt{color:var(--muted);font-size:13px}.sd-list dd{margin:0;overflow-wrap:anywhere}.sd-list small{display:block;color:var(--muted)}
 /* ---- offline page ---- */
 html{overflow-x:hidden}
 body{max-width:100vw}
