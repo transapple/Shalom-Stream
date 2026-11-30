@@ -1,5 +1,5 @@
 /* Shalom Stream service worker: installable app + offline shell + push notifications */
-const CACHE = 'shalomstream-v8';
+const CACHE = 'shalomstream-v9';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './badge-96.png', './notif-icon.png'];
 /* Outside files the page needs to start (the Supabase library and fonts). Kept so the app opens with no internet. */
 const OUTSIDE = [
@@ -83,7 +83,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (_) { try { d = { body: e.data.text() }; } catch (__) {} }
   /* The notification headline is always the app name, so it is big, bold and never cut short.
      The message's own title and text go underneath it. */
-  const BRAND = 'Shalom Stream';
+  const BRAND = 'ShalomStream';
   const own = String(d.title || '').trim();
   const lead = /^shalom\s*stream$/i.test(own) ? '' : own;
   const text = [lead, String(d.body || '').trim()].filter(Boolean).join('\n');
