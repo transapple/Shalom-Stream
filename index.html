@@ -1031,6 +1031,7 @@ body.wv-open .modal-backdrop{z-index:1600}
 
 <section class="page" id="page-videos"><div class="section" style="padding-top:35px">
   <div class="section-head"><div><h2>Christian Videos</h2><p>Worship, sermons, concerts, testimonies and events</p></div></div>
+  <div class="pf-bar" id="vdBar"></div>
   <div class="cards" id="videoCards"></div>
 </div></section>
 
@@ -1175,7 +1176,7 @@ async function myCreator(u,cols){return ok(await sb.from('creators').select(cols
 const TYPE_LABEL={church:'Church',ministry:'Ministry',choir:'Choir',artist:'Gospel artist',other:'Christian group'};
 const rowSong=r=>({createdAt:r.created_at||'',creatorId:r.creator_id,genre:r.genre||'',album:r.album||'',description:r.description||'',id:r.id,title:r.title,artist:r.artist_name,plays:kfmt(r.period_plays!=null?r.period_plays:r.play_count),pc:Number(r.play_count)||0,duration:r.duration_seconds||0,audioUrl:r.media_url||null,thumbnailUrl:r.thumbnail_url||null});
 const rowMessage=r=>({pc:Number(r.play_count)||0,creatorId:r.creator_id,id:r.id,title:r.title,speaker:r.speaker||r.artist_name,church:r.church_name||'',length:r.duration_seconds?Math.max(1,Math.round(r.duration_seconds/60))+' min':'',duration:r.duration_seconds||0,audioUrl:r.media_url||null,thumbnailUrl:r.thumbnail_url||null});
-const watchLbl=v=>{const n=Number(v.vc)||0;return kfmt(n)+(n===1?' watch':' watches')};
+const watchLbl=v=>{const n=Number(v.vc)||0;return kfmt(n)+(n===1?' view':' views')};
 const rowVideo=r=>({createdAt:r.created_at||'',vc:Number(r.view_count)||0,watch:kfmt(Number(r.view_count)||0),pc:Number(r.view_count)||0,creatorId:r.creator_id,description:r.description||'',id:r.id,title:r.title,channel:r.artist_name,videoUrl:r.media_url||null,thumbnailUrl:r.thumbnail_url||null});
 const rowLive=r=>({description:r.description||'',creatorId:r.creator_id,id:r.id,title:r.title,name:r.artist_name,meta:r.meta||'Live now',viewers:r.viewers?kfmt(r.viewers):null,streamUrl:r.media_url||null,thumbnailUrl:r.thumbnail_url||null});
 const rowCreator=r=>({type:TYPE_LABEL[r.type]?r.type:'ministry',fc:Number(r.follower_count)||0,avatar:r.avatar_url||'',id:r.id,name:r.name,followers:r.follower_count?kfmt(r.follower_count):'',meta:[TYPE_LABEL[r.type]||'Ministry',r.location].filter(Boolean).join(', ')});
@@ -1617,7 +1618,7 @@ const NEWB_RED=NEWB('#ffe066','#0b5a2a'),NEWB_WHITE=NEWB('#fff');
 const newBadge=s=>isFreshSong(s)?'<span class="new-badge" title="New">'+(Date.now()-new Date(s.createdAt).getTime()<7*864e5?NEWB_RED:NEWB_WHITE)+'</span>':''
 const songCard=(s,i)=>`<div class="card song-card" data-sid="${e(s.id)}" data-cid="${e(s.creatorId||'')}" data-by="${e(s.artist)}"><div class="cover">${songArt(s)}${newBadge(s)}<span class="ss-live" aria-hidden="true"><span class="ss-word">${SSWORD}</span><span class="ss-eq"><i></i><i></i><i></i><i></i></span></span></div><div class="card-body"><div class="card-title"><a href="#" class="lnk song-title" title="${e(s.title)}" onclick="event.stopPropagation();songInfo('${e(s.id)}');return false">${e(s.title)}</a></div><div class="card-meta">${s.description?e(s.description):'ShalomStream'}</div><div class="card-foot"><div class="badge">${e(s.plays)} plays</div><button type="button" class="card-more" aria-label="More options for ${e(s.title)}" aria-haspopup="true" onclick="event.stopPropagation();songMore('${e(s.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div></div></div>`;
 /* New Releases row: no side buttons. One tap plays; a tap on a cut-off name shows it in full first. */
-const trackTap=(s,i)=>track(s,i).replace('class="track"','class="track track-tap"').replace(/<button class="add-mini"[\s\S]*?<\/button>/,'').replace(/<button class="play-mini"[\s\S]*?<\/button>/,'').replace(/ onclick="this\.classList\.toggle\('open'\)"/g,'');
+const trackTap=(s,i)=>track(s,i).replace('class="track"','class="track track-tap"').replace(/<div class="track-no">[\s\S]*?<\/div>/,'').replace(/<button class="add-mini"[\s\S]*?<\/button>/,'').replace(/<button class="play-mini"[\s\S]*?<\/button>/,'').replace(/ onclick="this\.classList\.toggle\('open'\)"/g,'');
 function tapTrack(ev,c){
  const tx=ev.target.closest('.tx');
  if(tx){if(tx.classList.contains('open')){tx.classList.remove('open');return}if(tx.scrollWidth>tx.clientWidth+1){tx.classList.add('open');return}}
@@ -1641,7 +1642,7 @@ function renderChurchContent(){
  $('churchContent').innerHTML=L.filter(x=>x[1].length).map(x=>`<div class="s-sec"><h3>${x[0]}<small>${x[1].length}</small></h3><div class="${x[2]}">${x[1].slice(0,24).map(x[3]).join('')}</div></div>`).join('');
 }
 const messageCard=m=>`<div class="message"><div class="msg-cover${okThumb(m.thumbnailUrl)?' has-thumb':''}"${thumbStyle(m.thumbnailUrl)} onclick="playMessage('${e(m.id)}')">${coverInner(m.thumbnailUrl,m.id||m.title)}</div><h3>${e(m.title)}</h3><p>${e(m.speaker)}, ${e(m.church)}<br>${e(m.length)}</p><button class="outline-btn" onclick="playMessage('${e(m.id)}')">${I.play} Listen</button> <button class="outline-btn" onclick="shareContent('${e(m.id)}')">Share</button></div>`;
-const videoCard=v=>{const t=thumbOf(v.thumbnailUrl,v.videoUrl);return `<div class="card video-card" data-vid="${e(v.id)}"><div class="video${t?' has-thumb':''}"${t}${v.videoUrl?` data-prev="${e(v.videoUrl)}"`:''}>${t?'':brandArt(v.id||v.title,'video')}<button class="video-play" aria-label="Play ${e(v.title)}">${I.play}</button><span class="video-label">${e(v.title)}</span></div><div class="card-body"><div class="card-title"><a href="#" class="lnk song-title" title="${e(v.title)}" onclick="event.stopPropagation();videoInfo('${e(v.id)}');return false">${e(v.title)}</a></div><div class="card-meta"><span class="mq-in">${v.creatorId?`<a href="#" class="lnk" onclick="event.stopPropagation();openCreator('${e(v.creatorId)}');return false">${e(v.channel)}</a>`:e(v.channel)}</span></div><div class="card-foot"><div class="badge">${watchLbl(v)}</div><button type="button" class="card-more" aria-label="More options for ${e(v.title)}" aria-haspopup="true" onclick="event.stopPropagation();videoMore('${e(v.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div></div></div>`};
+const videoCard=v=>{const t=thumbOf(v.thumbnailUrl,v.videoUrl);return `<div class="card video-card" data-vid="${e(v.id)}"><div class="video${t?' has-thumb':''}"${t}${v.videoUrl?` data-prev="${e(v.videoUrl)}"`:''}>${t?'':brandArt(v.id||v.title,'video')}<button class="video-play" aria-label="Play ${e(v.title)}">${I.play}</button>${newBadge(v)}<span class="video-label">${e(v.title)}</span></div><div class="card-body"><div class="card-title"><a href="#" class="lnk song-title" title="${e(v.title)}" onclick="event.stopPropagation();videoInfo('${e(v.id)}');return false">${e(v.title)}</a></div><div class="card-meta"><span class="mq-in">${v.creatorId?`<a href="#" class="lnk" onclick="event.stopPropagation();openCreator('${e(v.creatorId)}');return false">${e(v.channel)}</a>`:e(v.channel)}</span></div><div class="card-foot"><div class="badge">${watchLbl(v)}</div><button type="button" class="card-more" aria-label="More options for ${e(v.title)}" aria-haspopup="true" onclick="event.stopPropagation();videoMore('${e(v.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div></div></div>`};
 const parseUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x:null}catch(_){return null}};
 const bareHost=x=>x.hostname.replace(/^(?:www|m|web|mbasic|music|business|touch)\./,'');
 function ytId(u){
@@ -1696,6 +1697,8 @@ function liveActions(id){
 }
 
 const HOME_MAX=6;
+/* Home lists: 3 rows for every creator (2 creators = 6, 3 = 9, 4 = 12 ...) */
+const homeMax=()=>{try{const ids=new Set();[songs,videos,messages,churchRows].forEach(l=>(l||[]).forEach(x=>{if(x&&x.creatorId)ids.add(String(x.creatorId))}));return Math.max(HOME_MAX,ids.size*3)}catch(_){return HOME_MAX}};
 const newestFirst=L=>L.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
 function fill(id,arr,fn,msg){$(id).innerHTML=arr.length?arr.map(fn).join(''):`<div class="empty" style="grid-column:1/-1">${msg}</div>`}
 /* Booming creators first: followers count most, plays of their songs add to it. The top three get a "Top" tag. */
@@ -1743,7 +1746,7 @@ function rankArtists(A,S){
 const dayKey=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
 let mixSeed=Math.random().toString(36).slice(2),curTop=null;
 let avoidTop=(function(){try{return localStorage.getItem('ss_lasttop')}catch(_){return null}})();
-function dailyMix(list){
+function dailyMix(list,quiet){
  if(list.length<2)return list;
  const now=Date.now(),PIN=3*864e5,ts=x=>{const t=x.createdAt?new Date(x.createdAt).getTime():NaN;return isNaN(t)?0:t};
  /* songs uploaded in the last 3 days stay pinned at the top (newest first) and are never reshuffled */
@@ -1752,17 +1755,29 @@ function dailyMix(list){
  const nw=rest.filter(isNew).sort((a,b)=>r(a)-r(b)),old=rest.filter(x=>!isNew(x)).sort((a,b)=>r(a)-r(b)),mix=[];
  let useNew=hashStr(mixSeed)%2===0;
  while(nw.length||old.length){const src=(useNew&&nw.length)||!old.length?nw:old;mix.push(src.shift());useNew=!useNew}
- if(!pin.length&&avoidTop!==null&&mix.length&&String(mix[0].id)===String(avoidTop))mix.push(mix.shift());
+ if(!quiet&&!pin.length&&avoidTop!==null&&mix.length&&String(mix[0].id)===String(avoidTop))mix.push(mix.shift());
  const out=pin.concat(mix);
- curTop=out[0].id;try{localStorage.setItem('ss_lasttop',String(curTop))}catch(_){}
+ if(!quiet){curTop=out[0].id;try{localStorage.setItem('ss_lasttop',String(curTop))}catch(_){}}
  return out;
 }
 function ssReshuffle(){
  if(!songs||songs.length<2)return;
  avoidTop=curTop;mixSeed=Math.random().toString(36).slice(2);
- songs=dailyMix(songs);
- fill('homeSongs',songs.slice(0,HOME_MAX),songCard,'No songs yet.');paintMusic();
+ songs=dailyMix(songs);videos=dailyMix(videos,true);
+ fill('homeSongs',songs.slice(0,homeMax()),songCard,'No songs yet.');paintMusic();paintVideos();
 }
+const VSORT=[['mix','Fresh mix'],['new','Newest first'],['old','Oldest first'],['az','A to Z'],['za','Z to A']];
+let vdSort='mix';
+function vdSorted(){const a=videos.slice(),t=x=>new Date(x.createdAt||0).getTime()||0,n=x=>String(x.title||'').toLowerCase();
+ if(vdSort==='new')a.sort((x,y)=>t(y)-t(x));else if(vdSort==='old')a.sort((x,y)=>t(x)-t(y));else if(vdSort==='az')a.sort((x,y)=>n(x).localeCompare(n(y)));else if(vdSort==='za')a.sort((x,y)=>n(y).localeCompare(n(x)));
+ return a}
+function paintVideos(){
+ const bar=$('vdBar');
+ if(bar)bar.innerHTML=videos.length>1?`<button type="button" class="pf-btn" aria-haspopup="true" onclick="vdMenu(event)">${ic('<path d="M4 6h16M7 12h10M10 18h4"/>',18,2)}<span>${e(VSORT.find(x=>x[0]===vdSort)[1])}</span></button><div class="pf-menu" id="vdMenu" role="menu">${VSORT.map(([k,l])=>`<button type="button" role="menuitem" class="${k===vdSort?'on':''}" onclick="vdSet('${k}')">${l}</button>`).join('')}</div>`:'';
+ fill('videoCards',vdSorted(),videoCard,'No videos yet.')}
+function vdMenu(ev){if(ev)ev.stopPropagation();const m=$('vdMenu');if(m)m.classList.toggle('open')}
+function vdSet(k){vdSort=k;paintVideos()}
+document.addEventListener('click',()=>{const m=document.getElementById('vdMenu');if(m)m.classList.remove('open')});
 let songQ='';
 function paintMusic(){const L=songQ?songs.filter(x=>sHit(songQ,[x.title,x.artist,x.album,x.genre])):songs;fill('musicCards',L,songCard,songQ?'No songs match “'+e(songQ)+'”.':'No songs yet.')}
 function applyTrends(){
@@ -1771,7 +1786,7 @@ function applyTrends(){
  const score=x=>(x.pc||0)+(cs[x.creatorId]||0);
  const sets=[['song','songs'],['video','videos'],['message','messages']];
  songs=dailyMix(songs);
- videos=trendSrv?bySrv(videos,trendSrv.video):trendSort(videos,score,x=>x.id);
+ videos=dailyMix(videos,true);
  messages=trendSrv?bySrv(messages,trendSrv.message):trendSort(messages,score,x=>x.id);
  const sub=document.getElementById('trendSub');
  if(sub)sub.textContent=ph==='rise'?'Rising voices worth discovering this week':ph==='mix'?'A mix of rising voices and crowd favourites':'A fresh mix of songs every time you open';
@@ -1790,18 +1805,18 @@ function renderArtists(){
 }
 function render(){
  buildChurches();
- fill('heroLive',live.slice(0,HOME_MAX),heroLiveCard,'Nothing is live right now.');
- fill('homeSongs',songs.slice(0,HOME_MAX),songCard,'No songs yet.');
- fill('newSongs',newestFirst(songs).slice(0,HOME_MAX),trackTap,'No new releases yet.');
- fill('newVideos',newestFirst(videos).slice(0,HOME_MAX),videoCard,'No videos yet.');
- fill('homeChurches',churches.slice(0,HOME_MAX),churchCard,'No churches yet.');
- fill('homeMessages',messages.slice(0,HOME_MAX),messageCard,'No messages yet.');
+ fill('heroLive',live.slice(0,homeMax()),heroLiveCard,'Nothing is live right now.');
+ fill('homeSongs',songs.slice(0,homeMax()),songCard,'No songs yet.');
+ fill('newSongs',newestFirst(songs).slice(0,homeMax()),trackTap,'No new releases yet.');
+ fill('newVideos',newestFirst(videos).filter(v=>{const t=v.createdAt?new Date(v.createdAt).getTime():NaN;return !isNaN(t)&&Date.now()-t<=30*864e5}).slice(0,homeMax()),videoCard,'No new videos this month. Tap Explore videos to see all.');
+ fill('homeChurches',churches.slice(0,homeMax()),churchCard,'No churches yet.');
+ fill('homeMessages',messages.slice(0,homeMax()),messageCard,'No messages yet.');
  paintMusic();
  renderArtists();
  fill('churchCards',churches,churchCard,'No churches yet.');
  renderChurchContent();
  fill('messageList',messages,messageCard,'No messages yet.');
- fill('videoCards',videos,videoCard,'No videos yet.');
+ paintVideos();
  fill('liveList',live,liveCard,'Nothing is live right now.');
  setChartPeriod(chartPeriod);
  renderSaved();
@@ -1823,17 +1838,36 @@ setInterval(async()=>{
 },600000);
 async function loadAll(){
  $('notice').hidden=true;
- ['heroLive','homeSongs','newSongs','newVideos','homeChurches','homeMessages','musicCards','artistCards','churchCards','messageList','videoCards','liveList','chartList','savedList'].forEach(id=>$(id).innerHTML='<div class="empty" style="grid-column:1/-1">Loading…</div>');
+ const ids=['heroLive','homeSongs','newSongs','newVideos','homeChurches','homeMessages','musicCards','artistCards','churchCards','messageList','videoCards','liveList','chartList','savedList'];
+ /* first open: show what was loaded last time at once, then refresh from the internet */
+ let painted=false;
+ if(!window.__painted){
+  try{
+   const c=['/songs','/artists','/churches','/messages','/videos'].map(ssCacheGet);
+   if(c.every(Boolean)){songs=c[0].d;artists=c[1].d;churchRows=c[2].d;messages=c[3].d;videos=c[4].d;live=[];messages.forEach(m=>m.artist=m.speaker);mergeLinked();artists=rankArtists(artists,songs);applyTrends();render();painted=true}
+  }catch(_){painted=false}
+ }
+ if(!painted)ids.forEach(id=>$(id).innerHTML='<div class="empty" style="grid-column:1/-1">Loading…</div>');
  try{
-  /* finished live streams (older than 8 hours) move to Videos first */
-  if(sb)try{await sb.rpc('expire_live')}catch(_){}
+  /* everything below starts together instead of one after another */
+  const exp=sb?Promise.resolve(sb.rpc('expire_live')).catch(()=>null):null;
+  const trendP=loadTrend();
+  const libP=Promise.all([api.get('/library/songs'),api.get('/follows')]).catch(()=>null);
+  const meP=api.get('/auth/me').catch(()=>null);
   [songs,artists,churchRows,messages,videos,live]=await Promise.all(['/songs','/artists','/churches','/messages','/videos','/live'].map(p=>api.get(p)));
-  messages.forEach(m=>m.artist=m.speaker);mergeLinked();await loadTrend();artists=rankArtists(artists,songs);applyTrends();shownPhase=trendWeek();
-  savedIds.clear();following.clear();try{(await api.get('/library/songs')).forEach(id=>savedIds.add(id));(await api.get('/follows')).forEach(id=>following.add(id))}catch(_){}
-  try{const me=await api.get('/auth/me');if(me&&me.user)setUser(me.user)}catch(_){}
-  await primeAvatars(songs);render();loadCreator();
+  messages.forEach(m=>m.artist=m.speaker);mergeLinked();await trendP;artists=rankArtists(artists,songs);applyTrends();shownPhase=trendWeek();
+  savedIds.clear();following.clear();const lib=await libP;if(lib){(lib[0]||[]).forEach(id=>savedIds.add(id));(lib[1]||[]).forEach(id=>following.add(id))}
+  const me=await meP;if(me&&me.user)setUser(me.user);
+  /* do not hold the screen for creator pictures: wait a moment, then show; draw again if they come late */
+  let slow=false;const pa=primeAvatars(songs);
+  await Promise.race([pa,new Promise(r=>setTimeout(()=>{slow=true;r()},1200))]);
+  render();window.__painted=true;loadCreator();
+  if(slow)pa.then(()=>{try{render()}catch(_){}});
+  /* streams that ended move to Videos; if any moved, load again */
+  if(exp)exp.then(r=>{if(r&&!r.error&&Number(r.data)>0)loadAll()});
  }catch(err){
-  ['heroLive','homeSongs','newSongs','newVideos','homeChurches','homeMessages','musicCards','artistCards','churchCards','messageList','videoCards','liveList','chartList','savedList'].forEach(id=>$(id).innerHTML='');
+  if(painted){window.__painted=true;return}
+  ids.forEach(id=>$(id).innerHTML='');
   $('noticeText').textContent=err.message;$('notice').hidden=false;cLoading=false;renderCreator();
  }
 }
@@ -3328,7 +3362,8 @@ openFromHash();window.addEventListener('hashchange',openFromHash);
 .more-item{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:16px;padding:14px 6px;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
 .more-item .nav-icon{color:var(--gold);display:flex}
 </style>
-<nav class="bnav" id="bnav" aria-label="Main"><button type="button" class="bn-item active" data-bp="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button type="button" class="bn-item" data-bp="music"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button type="button" class="bn-item" data-bp="live"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>Live</span></button><button type="button" class="bn-item" data-bp="saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg><span>Saved</span></button></nav>
+<style>#newSongs .track,#newSongs .track.track-tap{grid-template-columns:44px minmax(0,1fr) auto!important}</style>
+<nav class="bnav" id="bnav" aria-label="Main"><button type="button" class="bn-item active" data-bp="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button type="button" class="bn-item" data-bp="music"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button><button type="button" class="bn-item" data-bp="live"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.6"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>Live</span></button><button type="button" class="bn-item" data-bp="offline"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v7M8.5 11.5L12 15l3.5-3.5"/></svg><span>Offline</span></button></nav>
 <script>
 /* bottom nav: uses the same pages as the side menu */
 (function(){var n=document.getElementById('bnav');if(!n)return;
@@ -3552,7 +3587,7 @@ async function ssOffToggle(id){
   var r=await fetch(x.audioUrl);if(!r.ok)throw new Error('bad');
   var blob=await r.blob();
   await offTx('readwrite',function(s){return s.put({id:id,title:x.title||'Untitled',artist:x.artist||x.speaker||'',creatorId:x.creatorId||'',thumb:x.thumbnailUrl||'',blob:blob,savedAt:Date.now()})});
-  offIds.add(id);toast('Saved offline. Find it in More, then Offline');renderOffline();
+  offIds.add(id);toast('Saved offline. Find it in Offline');renderOffline();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(_){}
  }catch(_){toast('Could not save this song offline. Try again.')}
  finally{delete offBusy[id]}
@@ -4533,6 +4568,9 @@ img,svg,video,canvas,iframe{max-width:100%}
 .stat strong,.cs-title,.cs-item h4,.c-t strong{overflow-wrap:anywhere}
 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
 .c-card h3 .seg{float:none!important;display:flex;margin-top:8px}
+.c-card h3{flex-wrap:wrap}
+.c-card h3 .seg{flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box;overflow-x:auto;scroll-snap-type:x proximity}
+.c-card h3 .seg .seg-btn{flex:0 0 calc((100% - 4px)/3);padding:0 6px;scroll-snap-align:start;overflow:hidden;text-overflow:ellipsis}
 .cs-tools,.btn-row,.cs-item .a,.cs-item .m{min-width:0}
 .c-scroll,.c-table,.modal,.pl-list{max-width:100%}.c-scroll{overflow-x:auto}
 .cs-days{min-width:420px}
@@ -5336,18 +5374,28 @@ function prevImg(i,id){const f=i.files[0],t=$(id);if(f&&t)t.innerHTML=`<span cla
 /* Optional cover picker: choose a ready-made cover or upload an image. Used by every publish form. */
 const cvDot=k=>`<span class="cv-dot">${k==='link'?I.play:ic(NOTE,16,2)}</span>`;
 function coverField(kind){
+ cvBlob=null;
  const tiles=ART_COLORS.map((c,n)=>`<button type="button" class="cv-pick" aria-label="Cover style ${n+1}" style="background:linear-gradient(140deg,${c[0]},${c[1]})" onclick="cvPreset(${n})">${cvDot(kind)}</button>`).join('');
- return `<div class="field cv-wrap" data-kind="${kind}"><label>Cover image <em>(optional)</em></label><div class="cv-top"><span class="cv-prev" id="cvPrev">${I.noteS}</span><div class="cv-main"><div class="cv-picks" role="group" aria-label="Ready-made covers">${tiles}</div><div class="cv-acts"><label class="outline-btn pf-pick">Upload image<input type="file" name="cover" accept="image/jpeg,image/png,image/webp" hidden onchange="cvFile(this)"></label><button type="button" class="outline-btn" id="cvClear" hidden onclick="cvClear()">Remove</button></div></div></div><input type="hidden" name="coverPreset" value=""><small class="gate-hint">${kind==='link'?'Skip it and the video’s own picture is used.':'Skip it and songs show a music icon, videos use a frame from the video.'}</small></div>`}
+ return `<div class="field cv-wrap" data-kind="${kind}"><label>Cover image <em>(optional)</em></label><div class="cv-top"><span class="cv-prev" id="cvPrev">${I.noteS}</span><div class="cv-main"><div class="cv-picks" role="group" aria-label="Ready-made covers">${tiles}</div><div class="cv-acts"><label class="outline-btn pf-pick">Upload image<input type="file" name="cover" accept="image/jpeg,image/png,image/webp" hidden onchange="cvFile(this)"></label><button type="button" class="outline-btn" id="cvCrop" hidden onclick="cvRecrop()">Crop</button><button type="button" class="outline-btn" id="cvClear" hidden onclick="cvClear()">Remove</button></div></div></div><input type="hidden" name="coverPreset" value=""><small class="gate-hint">${kind==='link'?'Skip it and the video’s own picture is used.':'Skip it and songs show a music icon, videos use a frame from the video.'}</small></div>`}
+var cvBlob=null;
+function cvShow(b){const pv=$('cvPrev');pv.style.backgroundImage=`url('${URL.createObjectURL(b)}')`;pv.innerHTML='';$('cvClear').hidden=false;$('cvCrop').hidden=false}
+function cvRecrop(){
+ const w=document.querySelector('.cv-wrap'),i=w&&w.querySelector('input[type=file]'),f=i&&i.files[0];if(!f)return;
+ const wide=w.dataset.kind==='link';
+ stCropper(f,{ar:wide?16/9:1,out:wide?1280:900,round:false,title:'Crop your cover',onDone:function(b){cvBlob=b;cvShow(b)},onSkip:function(){cvBlob=null;cvShow(f)}})}
 function cvPreset(n){
+ cvBlob=null;$('cvCrop').hidden=true;
  const w=document.querySelector('.cv-wrap');if(!w)return;const f=w.closest('form'),c=ART_COLORS[n],pv=$('cvPrev');
  f.coverPreset.value=n;w.querySelector('input[type=file]').value='';
  w.querySelectorAll('.cv-pick').forEach((b,k)=>b.classList.toggle('on',k===n));
  pv.style.backgroundImage=`linear-gradient(140deg,${c[0]},${c[1]})`;pv.innerHTML=cvDot(w.dataset.kind);$('cvClear').hidden=false}
 function cvFile(inp){
- const w=inp.closest('.cv-wrap'),f=inp.files[0],pv=$('cvPrev');if(!f)return;
+ const w=inp.closest('.cv-wrap'),f=inp.files[0];if(!f)return;
+ cvBlob=null;
  w.closest('form').coverPreset.value='';w.querySelectorAll('.cv-pick').forEach(b=>b.classList.remove('on'));
- pv.style.backgroundImage=`url('${URL.createObjectURL(f)}')`;pv.innerHTML='';$('cvClear').hidden=false}
+ cvShow(f);cvRecrop()}
 function cvClear(){
+ cvBlob=null;$('cvCrop').hidden=true;
  const w=document.querySelector('.cv-wrap');if(!w)return;
  w.closest('form').coverPreset.value='';w.querySelector('input[type=file]').value='';
  w.querySelectorAll('.cv-pick').forEach(b=>b.classList.remove('on'));
@@ -5366,7 +5414,7 @@ function presetBlob(n,video,W,H){return new Promise(res=>{
  c.toBlob(b=>res(b),'image/jpeg',.88)})}
 /* The cover the person picked: an uploaded image, a ready-made one drawn to a picture, or nothing. */
 async function pickedCover(fd,video,W,H){
- const cv=fd.get('cover');if(cv&&cv.size)return cv;
+ const cv=fd.get('cover');if(cv&&cv.size)return cvBlob||cv;
  const p=fd.get('coverPreset');if(p!==null&&p!=='')return presetBlob(+p,video,W,H);
  return null}
 function wideBlob(file,W){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{URL.revokeObjectURL(u);let sw=im.width,sh=sw*9/16;if(sh>im.height){sh=im.height;sw=sh*16/9}const c=document.createElement('canvas');c.width=Math.min(W,Math.round(sw));c.height=Math.round(c.width*9/16);c.getContext('2d').drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('Could not read that image.')),'image/jpeg',.88)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('That image could not be read. Use a JPG, PNG or WebP file.'))};im.src=u})}
@@ -5551,7 +5599,7 @@ addEventListener('online',()=>setTimeout(()=>warmOffline(),4000));
 /* ===== CREATOR STUDIO ===== */
 let tab='overview';try{const t0=localStorage.getItem('ss-tab');if(t0)tab=t0}catch(_){}let cQ='',cType='all',cSort='plays';
 const TABS=[['overview','Overview','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'],['content','Content',NOTE],['post','Post','<path d="M12 5v14M5 12h14"/>'],['audience','Audience','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'],['analytics','Analytics','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],['profile','Profile','<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'],['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>']];
-const PER=[['7d','7 days'],['30d','30 days'],['90d','90 days']],MET=[['views','Watches'],['plays','Plays'],['likes','Likes'],['followers','New followers']];
+const PER=[['7d','7 days'],['30d','30 days'],['90d','90 days']],MET=[['views','Views'],['plays','Plays'],['likes','Likes'],['followers','New followers']];
 const PUBLIC_SITE='https://shalomstream.vercel.app/';/* the real listener site: share links open creators here */
 const SHARE_BASE='';/* PASTE your deployed share-worker URL here (no trailing slash), e.g. https://shalom-share.yourname.workers.dev. Empty = old #links (no rich preview) */
 const pubUrl=()=>SHARE_BASE?SHARE_BASE.replace(/\/+$/,'')+'/u/'+encodeURIComponent(creator.id):PUBLIC_SITE.replace(/\/?$/,'/')+'#creator='+creator.id;/* https link: opens the app if installed, otherwise the browser */
@@ -5579,7 +5627,7 @@ function lineChart(m){
 function stats(){
  const d=cData||{},T=d.totals||{},C=d.changes||{},F=cFeed,cm=F?F.comments:0,inter=(T.views||0)+(T.plays||0),er=inter?Math.round(((T.likes||0)+cm)/inter*1000)/10:0;
  const s=([k,l])=>`<div class="stat"><span>${l}</span><strong>${fmtN(T[k]||0)}</strong>${C[k]==null?'':pct(C[k])}</div>`;
- return `<div class="stats">${[['views','Watches'],['plays','Plays'],['likes','Likes'],['followers','Followers']].map(s).join('')}<div class="stat"><span>Comments</span><strong>${F?fmtN(cm):'–'}</strong></div><div class="stat"><span>Engagement</span><strong>${er}%</strong><small class="stat-note">likes + comments per view or play</small></div><div class="stat live"><span><i class="pulse" aria-hidden="true"></i>Watching now</span><strong>${fmtN(T.watching||0)}</strong></div><div class="stat"><span>Published</span><strong>${cContent.length}</strong></div></div>`;
+ return `<div class="stats">${[['views','Views'],['plays','Plays'],['likes','Likes'],['followers','Followers']].map(s).join('')}<div class="stat"><span>Comments</span><strong>${F?fmtN(cm):'–'}</strong></div><div class="stat"><span>Engagement</span><strong>${er}%</strong><small class="stat-note">likes + comments per view or play</small></div><div class="stat live"><span><i class="pulse" aria-hidden="true"></i>Watching now</span><strong>${fmtN(T.watching||0)}</strong></div><div class="stat"><span>Published</span><strong>${cContent.length}</strong></div></div>`;
 }
 function lists(){
  const boom=cContent.filter(c=>c.growth>=15).sort((a,b)=>b.growth-a.growth).slice(0,20),top=[...cContent].sort((a,b)=>b.plays-a.plays).slice(0,20),max=top[0]?Math.max(top[0].plays,1):1;
@@ -5601,7 +5649,7 @@ function vOverview(){
 function rows(){
  const q=cQ.toLowerCase(),PC=(cFeed&&cFeed.per_content)||{};
  const L=cContent.filter(c=>(cType==='all'||c.type===cType)&&(!q||String(c.title).toLowerCase().includes(q))).sort((a,b)=>cSort==='title'?String(a.title).localeCompare(b.title):(b[cSort]||0)-(a[cSort]||0));
- return L.length?L.map(c=>`<div class="cs-item"><div class="ci-top"><div><h4>${e(c.title)}</h4><div class="m"><span>${e(c.type)}</span><span>${e(c.status)}</span>${PC[c.id]?`<span>${fmtN(PC[c.id])} comment${PC[c.id]==1?'':'s'}</span>`:''}</div></div>${String(c.id).startsWith('offline-')?'':`<button type="button" class="kebab-btn" aria-label="More options for ${e(c.title)}" aria-haspopup="menu" aria-expanded="false" onclick="openKebab('${e(c.id)}',this)">${ic(DOTS_V,20)}</button>`}</div><div class="m"><span>${fmtN(c.plays)} plays</span><span>${fmtN(c.views)} views</span><span>${fmtN(c.likes||0)} likes</span><span>${fmtN(c.watching||0)} watching</span>${pct(c.growth||0)}</div>${String(c.id).startsWith('offline-')?'<div class="a"><span class="m pend">Waiting to send. It goes out automatically when you are online.</span></div>':''}</div>`).join(''):'<p class="c-empty">No content matches.</p>';
+ return L.length?L.map(c=>`<div class="cs-item"><div class="ci-top"><div><h4>${e(c.title)}</h4><div class="m"><span>${e(c.type)}</span><span>${e(c.status)}</span></div></div>${String(c.id).startsWith('offline-')?'':`<button type="button" class="kebab-btn" aria-label="More options for ${e(c.title)}" aria-haspopup="menu" aria-expanded="false" onclick="openKebab('${e(c.id)}',this)">${ic(DOTS_V,20)}</button>`}</div><div class="m">${/video|live|stream/i.test(String(c.type||''))?`<span>${fmtN(c.views)} views</span>`:`<span>${fmtN(c.plays)} plays</span>`}<span>${fmtN(c.likes||0)} likes</span><span>${fmtN(PC[c.id]||0)} comments</span>${pct(c.growth||0)}</div>${String(c.id).startsWith('offline-')?'<div class="a"><span class="m pend">Waiting to send. It goes out automatically when you are online.</span></div>':''}</div>`).join(''):'<p class="c-empty">No content matches.</p>';
 }
 function vContent(){
  const types=[...new Set(cContent.map(c=>c.type))],R="$('clist').innerHTML=rows()";
@@ -5658,48 +5706,50 @@ async function shareItem(id){const c=(cContent||[]).find(x=>String(x.id)===Strin
 async function sharePub(){await doShare(creator.name+' on ShalomStream',creator.name+' · Creator on Shalom Stream',pubUrl())}
 function resetFormHtml(){return `<form class="au-form" onsubmit="resetGo(event)"><p class="c-empty">Enter the details you registered with. Your password changes only when all of them match.</p><div class="au-field"><label>Email</label><input name="email" type="email" required autocomplete="off"></div><div class="au-field"><label>Username</label><input name="username" required autocomplete="off" autocapitalize="none"></div><div class="au-field"><label>Phone number</label><input name="phone" type="tel" required autocomplete="off" placeholder="+256 7XX XXX XXX"></div><div class="au-field"><label>Account type</label><select name="type" required class="au-area" style="height:auto"><option value="">Select type</option>${CTYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></div><div class="au-field"><label>New password</label><input type="password" name="pw" minlength="8" maxlength="72" required autocomplete="new-password"></div><div class="form-error" role="alert"></div><button class="gold-btn" type="submit">Update password</button></form>`}
 function forgotPw(){showModal('<h2>Reset your password</h2>'+resetFormHtml())}
-/* ---- Studio profile photo: pick, then crop (drag to move, slider to zoom) ---- */
+/* ---- Studio cropper: used for the profile photo and for every cover image (drag to move, slider to zoom) ---- */
 var stCrop=null;
 function stCropCss(){
  if(document.getElementById('stCropCss'))return;
  var st=document.createElement('style');st.id='stCropCss';
- st.textContent='.pf-crop{background:none;border:0;color:var(--gold);font-weight:650;font-size:14px;cursor:pointer;padding:4px 10px}.pf-crop[hidden]{display:none}.crop-ov{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:20px}.crop-box{width:min(340px,100%);background:var(--surface);color:var(--text);border:1px solid var(--line2);border-radius:20px;padding:20px;text-align:center}.crop-box h3{margin:0 0 4px;font-size:18px}.crop-box p{margin:0 0 14px;font-size:13px;color:var(--muted)}.crop-view{position:relative;margin:0 auto 14px;overflow:hidden;background:#000;touch-action:none;cursor:grab;border-radius:6px}.crop-view img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none}.crop-view::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid var(--gold);pointer-events:none}.crop-box input[type=range]{width:100%;margin:0 0 16px;accent-color:var(--gold)}.crop-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.crop-btns button{height:46px}';
+ st.textContent='.pf-crop{background:none;border:0;color:var(--gold);font-weight:650;font-size:14px;cursor:pointer;padding:4px 10px}.pf-crop[hidden]{display:none}.crop-ov{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:20px}.crop-box{width:min(340px,100%);background:var(--surface);color:var(--text);border:1px solid var(--line2);border-radius:20px;padding:20px;text-align:center}.crop-box h3{margin:0 0 4px;font-size:18px}.crop-box p{margin:0 0 14px;font-size:13px;color:var(--muted)}.crop-view{position:relative;margin:0 auto 14px;overflow:hidden;background:#000;touch-action:none;cursor:grab;border-radius:6px}.crop-view img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;user-select:none}.crop-view::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid var(--gold);pointer-events:none}.crop-view.rect::after{border-radius:0;box-shadow:none}.crop-box input[type=range]{width:100%;margin:0 0 16px;accent-color:var(--gold)}.crop-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.crop-btns button{height:46px}';
  document.head.appendChild(st);
 }
+/* opt: ar (width / height), out (output width in pixels), round (circle guide), title, onDone(blob), onSkip() */
+function stCropper(file,opt){
+ stCropCss();
+ var url=URL.createObjectURL(file),img=new Image(),ar=opt.ar||1;
+ img.onerror=function(){URL.revokeObjectURL(url);toast('That image could not be read. Use a JPG, PNG or WebP file.')};
+ img.onload=function(){
+  var VW=Math.min(300,window.innerWidth-80),VH=Math.round(VW/ar),W=img.width,H=img.height,base=Math.max(VW/W,VH/H),sc=base,x=(VW-W*sc)/2,y=(VH-H*sc)/2;
+  var o=document.createElement('div');o.className='crop-ov';
+  o.innerHTML='<div class="crop-box"><h3>'+(opt.title||'Crop your photo')+'</h3><p>Drag to move. Use the slider to zoom.</p><div class="crop-view'+(opt.round?'':' rect')+'" style="width:'+VW+'px;height:'+VH+'px"><img alt="" draggable="false"></div><input type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom"><div class="crop-btns"><button type="button" class="outline-btn" data-a="skip">Use as is</button><button type="button" class="gold-btn" data-a="ok">Crop</button></div></div>';
+  document.body.appendChild(o);
+  var im=o.querySelector('img'),rg=o.querySelector('input'),vw=o.querySelector('.crop-view'),drag=null;
+  im.src=url;
+  function draw(){x=Math.min(0,Math.max(VW-W*sc,x));y=Math.min(0,Math.max(VH-H*sc,y));im.style.width=W*sc+'px';im.style.height=H*sc+'px';im.style.transform='translate('+x+'px,'+y+'px)'}
+  draw();
+  rg.oninput=function(){var cx=(VW/2-x)/sc,cy=(VH/2-y)/sc;sc=base*(+rg.value);x=VW/2-cx*sc;y=VH/2-cy*sc;draw()};
+  vw.onpointerdown=function(ev){drag={px:ev.clientX,py:ev.clientY,x:x,y:y};try{vw.setPointerCapture(ev.pointerId)}catch(_){}};
+  vw.onpointermove=function(ev){if(!drag)return;x=drag.x+ev.clientX-drag.px;y=drag.y+ev.clientY-drag.py;draw()};
+  vw.onpointerup=vw.onpointercancel=function(){drag=null};
+  o.onclick=function(ev){
+   var a=ev.target.closest('[data-a]');if(!a&&ev.target!==o)return;
+   if(a&&a.dataset.a==='ok'){
+    var OW=opt.out||512,OH=Math.round(OW/ar),c=document.createElement('canvas');c.width=OW;c.height=OH;
+    c.getContext('2d').drawImage(img,-x/sc,-y/sc,VW/sc,VH/sc,0,0,OW,OH);
+    c.toBlob(function(bl){if(bl)opt.onDone(bl);o.remove()},'image/jpeg',.9);
+   }else{if(opt.onSkip)opt.onSkip();o.remove()}
+  };
+ };
+ img.src=url;
+}
+function stPrevAv(b){var t=$('pfPrev');if(t)t.innerHTML='<span class="av xl" style="background-image:url(\''+URL.createObjectURL(b)+'\')"></span>'}
+function stCropPhoto(file){stCropper(file,{ar:1,out:512,round:true,title:'Crop your photo',onDone:function(bl){stCrop=bl;stPrevAv(bl)},onSkip:function(){stCrop=null;stPrevAv(file)}})}
 function stPick(inp){
  var f=inp.files[0];stCrop=null;if(!f)return;
  window.__stFile=f;
  var cb=$('pfCropBtn');if(cb){cb.hidden=false;cb.onclick=function(){stCropPhoto(window.__stFile)}}
  stCropPhoto(f);
-}
-function stCropPhoto(file){
- stCropCss();
- var url=URL.createObjectURL(file),img=new Image();
- img.onerror=function(){URL.revokeObjectURL(url);toast('That image could not be read. Use a JPG, PNG or WebP file.')};
- img.onload=function(){
-  var V=Math.min(280,window.innerWidth-80),W=img.width,H=img.height,base=V/Math.min(W,H),sc=base,x=(V-W*sc)/2,y=(V-H*sc)/2;
-  var o=document.createElement('div');o.className='crop-ov';
-  o.innerHTML='<div class="crop-box"><h3>Crop your photo</h3><p>Drag to move. Use the slider to zoom.</p><div class="crop-view" style="width:'+V+'px;height:'+V+'px"><img alt="" draggable="false"></div><input type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom"><div class="crop-btns"><button type="button" class="outline-btn" data-a="skip">Use as is</button><button type="button" class="gold-btn" data-a="ok">Crop</button></div></div>';
-  document.body.appendChild(o);
-  var im=o.querySelector('img'),rg=o.querySelector('input'),vw=o.querySelector('.crop-view'),drag=null;
-  im.src=url;
-  function draw(){x=Math.min(0,Math.max(V-W*sc,x));y=Math.min(0,Math.max(V-H*sc,y));im.style.width=W*sc+'px';im.style.height=H*sc+'px';im.style.transform='translate('+x+'px,'+y+'px)'}
-  draw();
-  rg.oninput=function(){var cx=(V/2-x)/sc,cy=(V/2-y)/sc;sc=base*(+rg.value);x=V/2-cx*sc;y=V/2-cy*sc;draw()};
-  vw.onpointerdown=function(ev){drag={px:ev.clientX,py:ev.clientY,x:x,y:y};try{vw.setPointerCapture(ev.pointerId)}catch(_){}};
-  vw.onpointermove=function(ev){if(!drag)return;x=drag.x+ev.clientX-drag.px;y=drag.y+ev.clientY-drag.py;draw()};
-  vw.onpointerup=vw.onpointercancel=function(){drag=null};
-  function prev(b){var t=$('pfPrev');if(t)t.innerHTML='<span class="av xl" style="background-image:url(\''+URL.createObjectURL(b)+'\')"></span>'}
-  o.onclick=function(ev){
-   var a=ev.target.closest('[data-a]');if(!a&&ev.target!==o)return;
-   if(a&&a.dataset.a==='ok'){
-    var S=512,c=document.createElement('canvas');c.width=c.height=S;
-    c.getContext('2d').drawImage(img,-x/sc,-y/sc,V/sc,V/sc,0,0,S,S);
-    c.toBlob(function(b){if(b){stCrop=b;prev(b)}o.remove()},'image/jpeg',.9);
-   }else{stCrop=null;prev(file);o.remove()}
-  };
- };
- img.src=url;
 }
 async function resetGo(ev){ev.preventDefault();const f=ev.target,fd=new FormData(f),er=f.querySelector('.form-error'),bt=f.querySelector('button[type=submit]');er.textContent='';bt.disabled=true;
  try{const em=String(fd.get('email')).trim(),pw=String(fd.get('pw')),r=await sb.rpc('reset_creator_password',{p_email:em,p_username:fd.get('username'),p_phone:fd.get('phone'),p_type:fd.get('type'),p_password:pw});if(r.error)throw r.error;
