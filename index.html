@@ -990,7 +990,7 @@ body.wv-open .modal-backdrop{z-index:1600}
   </div>
 
   <div class="section">
-    <div class="section-head"><div><h2>Featured Churches</h2><p>Churches sharing the message</p></div><a class="view-all" id="moreChurches" href="#" onclick="showPage('churches');return false">Explore churches</a></div>
+    <div class="section-head"><div><h2>Featured Creators</h2><p>Churches, ministries and artists sharing the message</p></div><a class="view-all" id="moreChurches" href="#" onclick="showPage('artists');return false">Explore creators</a></div>
     <div class="cards" id="homeChurches"></div>
   </div>
 
@@ -1455,7 +1455,7 @@ function videoMore(id,btn){
  openMiniMenu('v'+String(id),btn,(x.creatorId?`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(x.creatorId)}')">View profile</button>`:'')+`<button type="button" role="menuitem" onclick="closeSongMore();shareContent('${e(x.id)}')">Share video link</button>`);
 }
 function churchMore(id,btn){
- openMiniMenu('ch'+String(id),btn,`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(id)}')">View profile</button><button type="button" role="menuitem" onclick="closeSongMore();shareCreatorById('${e(id)}')">Share church link</button>`);
+ openMiniMenu('ch'+String(id),btn,`<button type="button" role="menuitem" onclick="closeSongMore();openCreator('${e(id)}')">View profile</button><button type="button" role="menuitem" onclick="closeSongMore();shareCreatorById('${e(id)}')">Share profile link</button>`);
 }
 function shareCreatorById(id){const a=artists.find(x=>String(x.id)===String(id)),n=a?a.name:'Creator';shareLink(profileLink(id),n+' on ShalomStream',n+' · Creator on Shalom Stream')}
 /* ============ DOWNLOAD AUDIO (signed-in accounts only) ============ */
@@ -1626,10 +1626,18 @@ function tapTrack(ev,c){
 }
 const listPic=s=>okThumb(CAV.get(String(s.creatorId))||'')||s.thumbnailUrl;
 const track=(s,i)=>`<div class="track" data-sid="${e(s.id)}"><div class="track-no">${i+1}</div><div class="track-art${okThumb(listPic(s))?' has-thumb':''}" data-mus="1"${thumbStyle(listPic(s))}>${songCover(listPic(s),s.id||s.title,'sm')}${newBadge(s)}</div><div class="track-info"><strong class="tx" title="${e(s.title)}" onclick="this.classList.toggle('open')">${e(s.title)}</strong><span class="tx" title="${e(s.artist)}" onclick="this.classList.toggle('open')">${e(s.artist)}</span></div><div class="track-stat">${e(s.plays)}</div><button class="add-mini" aria-label="Add ${e(s.title)} to a playlist" title="Add to playlist" onclick="plAdd('${e(s.id)}')">${ic(PLUS,18,2)}</button><button class="play-mini" aria-label="Play ${e(s.title)}" onclick="playSong('${e(s.id)}')">${I.play}</button></div>`;
-const artistCard=(a,i)=>`<div class="card artist-card" onclick="openCreator('${e(a.id)}')"><div class="cover c${(i+1)%6}">${a.top?'<span class="top-tag">Top</span>':''}<div class="avatar"${okThumb(a.avatar)?` style="background:url('${okThumb(a.avatar)}') center/cover;color:transparent"`:''}>${okThumb(a.avatar)?'':e(a.name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</div></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(a.name)}</span></div><div class="card-meta">${e(a.meta)}</div><div class="card-foot"><span class="badge">${e(a.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(a.name)}" aria-haspopup="true" onclick="event.stopPropagation();creatorMore('${e(a.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(a.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(a.id)}',this)">${following.has(String(a.id))?'Following':'Follow'}</button></div></div>`;
-const churchCard=(c,i)=>c.creatorId?`<div class="card church-card" onclick="openCreator('${e(c.id)}')"><div class="cover c${(i+3)%6}"${okThumb(c.avatar)?` style="background:url('${okThumb(c.avatar)}') center/cover"`:''}>${okThumb(c.avatar)?'':`<span class="church-icon">${I.church}</span>`}</div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><div class="card-foot"><span class="badge">${e(c.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(c.name)}" aria-haspopup="true" onclick="event.stopPropagation();churchMore('${e(c.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(c.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(c.id)}',this)">${following.has(String(c.id))?'Following':'Follow'}</button></div></div>`:`<div class="card church-card"><div class="cover c${(i+3)%6}"><span class="church-icon">${I.church}</span></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><span class="badge">Official profile</span></div></div>`;
+const artistCard=(a,i)=>`<div class="card artist-card" onclick="openCreator('${e(a.id)}')"><div class="cover c${(i+1)%6}">${a.top?'<span class="top-tag">Top</span>':''}<div class="avatar"${okThumb(a.avatar)?` style="background:url('${okThumb(a.avatar)}') center top/cover;color:transparent"`:''}>${okThumb(a.avatar)?'':e(a.name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</div></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(a.name)}</span></div><div class="card-meta">${e(a.meta)}</div><div class="card-foot"><span class="badge">${e(a.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(a.name)}" aria-haspopup="true" onclick="event.stopPropagation();creatorMore('${e(a.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(a.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(a.id)}',this)">${following.has(String(a.id))?'Following':'Follow'}</button></div></div>`;
+const churchCard=(c,i)=>c.creatorId?`<div class="card church-card" onclick="openCreator('${e(c.id)}')"><div class="cover c${(i+3)%6}"${okThumb(c.avatar)?` style="background:url('${okThumb(c.avatar)}') center top/cover"`:''}>${okThumb(c.avatar)?'':`<span class="church-icon">${I.church}</span>`}</div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><div class="card-foot"><span class="badge">${e(c.followers||'0')} followers</span><button type="button" class="card-more" aria-label="More options for ${e(c.name)}" aria-haspopup="true" onclick="event.stopPropagation();churchMore('${e(c.id)}',this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div><button class="outline-btn follow-btn${following.has(String(c.id))?' on':''}" onclick="event.stopPropagation();toggleFollow('${e(c.id)}',this)">${following.has(String(c.id))?'Following':'Follow'}</button></div></div>`:`<div class="card church-card"><div class="cover c${(i+3)%6}"><span class="church-icon">${I.church}</span></div><div class="card-body"><div class="card-title"><span class="mq-in">${e(c.name)}</span></div><div class="card-meta"><span class="mq-in">${e(c.meta)}</span></div><span class="badge">Official profile</span></div></div>`;
 /* Churches = church creator accounts + churches registered on the old list (no duplicates). */
 let churchRows=[];
+/* Featured Creators on Home: every creator. These two come first, then everyone else in the order they joined. */
+const FEATURED_FIRST=['0ee535f8-a60e-4bba-9998-6ee110328fe4','17bdb161-290c-42e3-a62d-4c8058496436'];
+let joinRank=new Map();
+function noteJoin(){try{joinRank=new Map(artists.slice().reverse().map((a,i)=>[String(a.id),i]))}catch(_){}}
+function featuredCreators(){
+ const pin=id=>{const k=FEATURED_FIRST.indexOf(String(id));return k<0?999:k},jr=id=>joinRank.has(String(id))?joinRank.get(String(id)):9999;
+ return artists.slice().sort((a,b)=>pin(a.id)-pin(b.id)||jr(a.id)-jr(b.id)).map(a=>({id:a.id,creatorId:a.id,name:a.name,meta:String(a.meta||'').replace(/^Church,?\s*/,''),avatar:a.avatar,followers:a.followers}))
+}
 function buildChurches(){
  const cc=artists.filter(a=>a.type==='church').map(a=>({id:a.id,creatorId:a.id,name:a.name,meta:String(a.meta||'').replace(/^Church,?\s*/,''),avatar:a.avatar,followers:a.followers}));
  const names=new Set(cc.map(c=>String(c.name).toLowerCase()));
@@ -1794,11 +1802,11 @@ function applyTrends(){
 /* When a new week starts while the page is open, ask Supabase again and re-order without a reload. */
 let shownPhase=null;
 setInterval(async()=>{if(shownPhase===null||!songs.length)return;const before=trendWeek();await loadTrend();const k=trendWeek();if(k!==shownPhase){shownPhase=k;artists=rankArtists(artists,songs);applyTrends();render()}},600000);
-const ART_CATS=[['artist','Artists'],['ministry','Ministries'],['choir','Choirs'],['other','Groups']];
+const ART_CATS=[['artist','Artists'],['ministry','Ministries'],['church','Churches'],['choir','Choirs'],['other','Groups']];
 let artCat='all';
 function setArtCat(k){artCat=k;renderArtists()}
 function renderArtists(){
- const AL=artists.filter(a=>a.type!=='church'),have=new Set(AL.map(a=>a.type)),chips=[['all','All']].concat(ART_CATS.filter(c=>have.has(c[0])));
+ const AL=artists.slice(),have=new Set(AL.map(a=>a.type)),chips=[['all','All']].concat(ART_CATS.filter(c=>have.has(c[0])));
  if(!chips.some(c=>c[0]===artCat))artCat='all';
  $('artistCats').innerHTML=chips.length>2?chips.map(c=>`<button type="button" role="tab" aria-selected="${c[0]===artCat}" class="cat-chip${c[0]===artCat?' on':''}" onclick="setArtCat('${c[0]}')">${c[1]}</button>`).join(''):'';
  fill('artistCards',artCat==='all'?AL:AL.filter(a=>a.type===artCat),artistCard,'No creators in this category yet.');
@@ -1809,7 +1817,7 @@ function render(){
  fill('homeSongs',songs.slice(0,homeMax()),songCard,'No songs yet.');
  fill('newSongs',newestFirst(songs).slice(0,homeMax()),trackTap,'No new releases yet.');
  fill('newVideos',newestFirst(videos).filter(v=>{const t=v.createdAt?new Date(v.createdAt).getTime():NaN;return !isNaN(t)&&Date.now()-t<=30*864e5}).slice(0,homeMax()),videoCard,'No new videos this month. Tap Explore videos to see all.');
- fill('homeChurches',churches.slice(0,homeMax()),churchCard,'No churches yet.');
+ fill('homeChurches',featuredCreators().slice(0,homeMax()),churchCard,'No creators yet.');
  fill('homeMessages',messages.slice(0,homeMax()),messageCard,'No messages yet.');
  paintMusic();
  renderArtists();
@@ -1844,7 +1852,7 @@ async function loadAll(){
  if(!window.__painted){
   try{
    const c=['/songs','/artists','/churches','/messages','/videos'].map(ssCacheGet);
-   if(c.every(Boolean)){songs=c[0].d;artists=c[1].d;churchRows=c[2].d;messages=c[3].d;videos=c[4].d;live=[];messages.forEach(m=>m.artist=m.speaker);mergeLinked();artists=rankArtists(artists,songs);applyTrends();render();painted=true}
+   if(c.every(Boolean)){songs=c[0].d;artists=c[1].d;churchRows=c[2].d;messages=c[3].d;videos=c[4].d;live=[];noteJoin();messages.forEach(m=>m.artist=m.speaker);mergeLinked();artists=rankArtists(artists,songs);applyTrends();render();painted=true}
   }catch(_){painted=false}
  }
  if(!painted)ids.forEach(id=>$(id).innerHTML='<div class="empty" style="grid-column:1/-1">Loading…</div>');
@@ -1855,7 +1863,7 @@ async function loadAll(){
   const libP=Promise.all([api.get('/library/songs'),api.get('/follows')]).catch(()=>null);
   const meP=api.get('/auth/me').catch(()=>null);
   [songs,artists,churchRows,messages,videos,live]=await Promise.all(['/songs','/artists','/churches','/messages','/videos','/live'].map(p=>api.get(p)));
-  messages.forEach(m=>m.artist=m.speaker);mergeLinked();await trendP;artists=rankArtists(artists,songs);applyTrends();shownPhase=trendWeek();
+  noteJoin();messages.forEach(m=>m.artist=m.speaker);mergeLinked();await trendP;artists=rankArtists(artists,songs);applyTrends();shownPhase=trendWeek();
   savedIds.clear();following.clear();const lib=await libP;if(lib){(lib[0]||[]).forEach(id=>savedIds.add(id));(lib[1]||[]).forEach(id=>following.add(id))}
   const me=await meP;if(me&&me.user)setUser(me.user);
   /* do not hold the screen for creator pictures: wait a moment, then show; draw again if they come late */
